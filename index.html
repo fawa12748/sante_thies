@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Géoportail Sanitaire · Thiès</title>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Bibliothèques d'exportation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Clustering -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+
+    <!-- Polices -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-measure@3.1.0/dist/leaflet-measure.css">
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-measure@3.1.0/dist/leaflet-measure.fr.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/davicustodio/Leaflet.StyledLayerControl@4cf339decb09f8e5b8091cfa1e263caa76fc3045/css/styledLayerControl.css">
+    <script src="https://cdn.jsdelivr.net/gh/davicustodio/Leaflet.StyledLayerControl@4cf339decb09f8e5b8091cfa1e263caa76fc3045/src/styledLayerControl.js"></script>
+
+    <style>
+        /* ===== PALETTE ALIGNÉE SUR L'ACCUEIL ===== */
+        :root {
+            --dark: #03141e;
+            --navy: #061d28;
+            --blue: #0b4a5d;
+            --teal: #059669;
+            --mint: #d1fae5;
+            --gold: #fbbf24;
+            --gold-fonce: #d97706;
+            --ink: #0f172a;
+            --muted: #475569;
+            --bg: #f1f5f9;
+            --white: #ffffff;
+            --border: #cbd5e1;
+            --red: #c0392b;
+            
+            --titre: 'Outfit', system-ui, sans-serif;
+            --corps: 'Inter', system-ui, sans-serif;
+
+            --shadow-sm: 0 4px 14px rgba(15,23,42,.07);
+            --shadow-md: 0 12px 32px -8px rgba(15,23,42,.14), 0 4px 12px -2px rgba(15,23,42,.06);
+            --shadow-lg: 0 24px 50px rgba(15,23,42,.18);
+
+            --sidebar-width: 380px;
+        }
+
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: var(--corps); background: var(--bg); color: var(--ink); overflow: hidden; -webkit-font-smoothing: antialiased; }
+
+        /* ===== EN-TÊTE ===== */
+        .header { height: 64px; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 20px; box-shadow: var(--shadow-sm); z-index: 1100; position: relative; border-bottom: 1px solid rgba(255,255,255,.08); }
+        .header-brand { display: flex; align-items: center; gap: 11px; color: #fff; text-decoration: none; font: 900 1.15rem var(--titre); letter-spacing: -.3px; flex-shrink: 0; }
+        .header-brand img { height: 38px; width: auto; max-width: 48px; object-fit: contain; border-radius: 8px; }
+        .header-brand small { display: block; font: 700 .58rem var(--corps); letter-spacing: .9px; text-transform: uppercase; color: #6ee7b7; margin-top: 1px; }
+        .header-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+        .header-nav > a, .nav-dd-btn { color: #cbd5e1; text-decoration: none; font: 600 .86rem var(--corps); padding: 9px 12px; border-radius: 10px; transition: .2s; background: transparent; border: 0; cursor: pointer; white-space: nowrap; }
+        .header-nav > a:hover, .nav-dd-btn:hover, .nav-dd.open .nav-dd-btn { color: #fff; background: rgba(255,255,255,.1); }
+        .header-nav > a.actif, .nav-dd-btn.actif { color: #fff; background: rgba(5,150,105,.35); box-shadow: inset 0 0 0 1px rgba(52,211,153,.4); }
+        .nav-dd { position: relative; }
+        .nav-dd-menu { display: none; position: absolute; top: 100%; left: 0; min-width: 210px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 6px; box-shadow: var(--shadow-lg); z-index: 1200; }
+        .nav-dd:hover .nav-dd-menu, .nav-dd.open .nav-dd-menu { display: block; }
+        .nav-dd-menu a { display: block; padding: 10px 14px; border-radius: 9px; color: var(--ink); text-decoration: none; font: 600 .88rem var(--corps); cursor: pointer; }
+        .nav-dd-menu a:hover { background: var(--mint); color: #047857; }
+        .nav-dd-menu.droite { left: auto; right: 0; }
+        .btn-connexion { background: linear-gradient(90deg, #059669, #0d9488); color: #fff !important; padding: 9px 18px !important; margin-left: 8px; font-weight: 800 !important; box-shadow: 0 4px 12px rgba(5,150,105,.35); }
+        .btn-connexion:hover { transform: translateY(-1px); background: linear-gradient(90deg, #059669, #0d9488) !important; }
+        .compte-btn { display: inline-flex; align-items: center; gap: 9px; margin-left: 8px; background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.2) !important; }
+        .compte-av { width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--dark); display: grid; place-items: center; font: 800 .75rem var(--titre); }
+        .menu-toggle { display: none; background: rgba(255,255,255,.1); border: 0; color: #fff; border-radius: 10px; padding: 8px 12px; font-size: 18px; cursor: pointer; }
+        @media (max-width: 1000px) {
+            .menu-toggle { display: block; margin-left: auto; }
+            .header-nav { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; align-items: stretch; background: var(--navy); padding: 14px; gap: 4px; border-top: 1px solid rgba(255,255,255,.1); box-shadow: var(--shadow-lg); margin-left: 0; max-height: calc(100vh - 64px); overflow-y: auto; }
+            .header-nav.open { display: flex; }
+            .nav-dd-menu, .nav-dd-menu.droite { position: static; background: rgba(255,255,255,.06); border: 0; box-shadow: none; margin: 2px 0 6px 10px; }
+            .nav-dd:hover .nav-dd-menu { display: none; }
+            .nav-dd.open .nav-dd-menu { display: block; }
+            .nav-dd-menu a { color: #e2e8f0; }
+            .btn-connexion, .compte-btn { margin-left: 0; text-align: center; }
+        }
+
+        /* ===== PHARMACIES DE GARDE (panneau) ===== */
+        .garde-compteur { background: #dcfce7; color: #166534; border-radius: 10px; padding: 10px 12px; text-align: center; font-weight: 800; font-size: .88rem; margin-bottom: 10px; }
+        .garde-item { border: 1px solid var(--border); border-left: 4px solid #16a34a; border-radius: 12px; padding: 11px 13px; margin-bottom: 9px; background: #fff; cursor: pointer; transition: .2s; }
+        .garde-item:hover { border-color: #16a34a; transform: translateX(3px); box-shadow: var(--shadow-sm); }
+        .garde-item b { font-size: .88rem; display: block; color: var(--ink); }
+        .garde-item small { color: var(--muted); font-size: .76rem; display: block; margin-top: 2px; }
+        .garde-item .gd { float: right; font: 800 .82rem var(--titre); color: #0369a1; }
+        .garde-item a.tel { display: inline-block; margin-top: 6px; background: var(--teal); color: #fff; text-decoration: none; border-radius: 8px; padding: 4px 10px; font-size: .75rem; font-weight: 700; }
+        .pin-garde { --c: #16a34a; width: 32px; height: 32px; font-size: 14px; }
+
+        /* ===== LAYOUT ===== */
+        .app-container { display: flex; height: calc(100vh - 64px); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: var(--sidebar-width); background: var(--white); display: flex; flex-direction: column;
+            box-shadow: var(--shadow-md); z-index: 900;
+            transition: margin-left 0.3s ease; border-right: 1px solid var(--border);
+        }
+        .sidebar.collapsed { margin-left: calc(var(--sidebar-width) * -1); }
+
+        .toggle-sidebar {
+            position: absolute; left: var(--sidebar-width); top: 20px; z-index: 950;
+            background: var(--white); color: var(--ink); border: 1px solid var(--border);
+            width: 30px; height: 40px; border-radius: 0 8px 8px 0; cursor: pointer;
+            box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center;
+            transition: left 0.3s ease;
+        }
+        .sidebar.collapsed + .toggle-sidebar { left: 0; border-radius: 8px; top: 10px; margin-left: 10px; box-shadow: var(--shadow-md); }
+
+        /* ===== PANNEAU LATÉRAL ===== */
+        .sidebar { background: #f8fafc; }
+
+        /* En-tête : chiffres clés */
+        .sidebar-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 16px 16px; background: linear-gradient(135deg, var(--navy), var(--blue)); }
+        .kpi { display: flex; align-items: center; gap: 9px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px 9px; min-width: 0; transition: transform 0.2s, background 0.2s; }
+        .kpi:hover { transform: translateY(-2px); background: rgba(255,255,255,.15); }
+        .kpi-ico { width: 30px; height: 30px; border-radius: 9px; background: rgba(251,191,36,.18); color: var(--gold); display: flex; align-items: center; justify-content: center; font-size: .85rem; flex-shrink: 0; }
+        .kpi-txt { display: flex; flex-direction: column; min-width: 0; }
+        .kpi-val { font-family: var(--titre); font-size: 1.25rem; font-weight: 800; color: #fff; line-height: 1.1; }
+        .kpi-lbl { font-size: .6rem; text-transform: uppercase; color: #a7c4cf; font-weight: 700; letter-spacing: .6px; margin-top: 2px; }
+
+        /* Correction du zoom caché */
+        .leaflet-top.leaflet-left { top: 55px; }
+
+        /* Onglets en pastilles */
+        .tabs { display: flex; gap: 4px; background: #e2e8f0; padding: 4px; border-radius: 12px; margin: 14px 16px 0; }
+        .tab-btn { flex: 1; padding: 9px 4px; border: none; background: transparent; border-radius: 9px; font-size: .76rem; font-weight: 700; color: var(--muted); cursor: pointer; font-family: var(--corps); display: flex; align-items: center; justify-content: center; gap: 5px; transition: .2s; }
+        .tab-btn:hover { color: var(--navy); }
+        .tab-btn.active { background: var(--white); color: var(--teal); box-shadow: 0 1px 4px rgba(15,23,42,.15); }
+
+        /* ===== ANIMATIONS DES ONGLETS ===== */
+        .tab-content { display: none; padding: 14px 16px 20px; overflow-y: auto; flex: 1; }
+        .tab-content.active { 
+            display: block; 
+            animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; 
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Blocs (Cartes) */
+        .card { 
+            background: var(--white); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; 
+            box-shadow: 0 1px 2px rgba(15,23,42,.04); 
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; 
+        }
+        .card:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 20px -6px rgba(15,23,42,.12); 
+            border-color: var(--teal); 
+        }
+
+        /* Animation en cascade pour les éléments à l'intérieur des cartes */
+        .tab-content.active .card:nth-child(1) { animation: fadeInUp 0.4s 0.05s both; }
+        .tab-content.active .card:nth-child(2) { animation: fadeInUp 0.4s 0.1s both; }
+        .tab-content.active .card:nth-child(3) { animation: fadeInUp 0.4s 0.15s both; }
+        .tab-content.active .card:nth-child(4) { animation: fadeInUp 0.4s 0.2s both; }
+
+        .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .card-title { display: flex; align-items: center; gap: 9px; font: 800 .72rem var(--titre); text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+        .card-title .ico { width: 26px; height: 26px; border-radius: 8px; background: var(--mint); color: var(--teal); display: flex; align-items: center; justify-content: center; font-size: .8rem; }
+
+        /* Champs */
+        .champ { margin-bottom: 10px; min-width: 0; }
+        .champ label { font-size: .66rem; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); font-weight: 700; margin-bottom: 5px; }
+        .grille-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        input, select {
+            width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: .88rem; outline: none; transition: .2s; background: var(--white); color: var(--ink); font-family: var(--corps);
+        }
+        input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(5,150,105,.14); }
+        .sidebar select {
+            appearance: none; cursor: pointer; padding-right: 30px; text-overflow: ellipsis;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 11px center;
+        }
+        .champ-icone { position: relative; }
+        .champ-icone > svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .85rem; pointer-events: none; }
+        .champ-icone > input { padding-left: 36px; }
+        .champ-icone .suffixe { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; font-size: .8rem; }
+
+        /* Boutons */
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 12px; font-size: .9rem; font-weight: 700; cursor: pointer; transition: .25s; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--titre); }
+        .btn-sm { padding: 10px; font-size: .82rem; border-radius: 10px; }
+        .btn-primary { background: var(--navy); color: #fff; }
+        .btn-primary:hover { background: var(--teal); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(5,150,105,0.3); }
+        .btn-accent { background: var(--gold); color: var(--dark); }
+        .btn-accent:hover { background: #fcd34d; transform: translateY(-2px); }
+        .btn-outline { background: var(--white); border: 1.5px solid var(--border); color: var(--ink); }
+        .btn-outline:hover { background: var(--mint); border-color: var(--teal); color: #047857; transform: translateY(-2px); }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-icone { border: 1px solid #fca5a5; background: var(--white); color: var(--red); border-radius: 8px; padding: 5px 9px; font-size: .72rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-family: var(--corps); transition: 0.2s; }
+        .btn-icone:hover { background: #fdecea; transform: scale(1.05); }
+
+        /* Lignes d'action */
+        .action-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); cursor: pointer; text-align: left; font-family: var(--corps); transition: .2s; margin-bottom: 8px; }
+        .action-row:last-child { margin-bottom: 0; }
+        .action-row:hover { border-color: var(--teal); background: #f0fdf9; transform: translateX(4px); }
+        .ar-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--bg); color: var(--navy); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: .95rem; transition: 0.2s; }
+        .action-row:hover .ar-ico { background: var(--mint); color: var(--teal); transform: scale(1.1); }
+        .ar-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .ar-txt b { font-size: .86rem; color: var(--ink); font-weight: 700; }
+        .ar-txt small { font-size: .74rem; color: var(--muted); margin-top: 1px; }
+        .ar-go { color: #94a3b8; font-size: .75rem; transition: 0.2s; }
+        .action-row:hover .ar-go { color: var(--teal); transform: translateX(3px); }
+        .action-row.danger .ar-ico { background: #fdecea; color: var(--red); }
+        .action-row.alerte .ar-ico { background: #fffbeb; color: #d97706; }
+
+        /* Compteur et résultats */
+        #compteur { background: var(--mint); color: #065f46; padding: 10px 12px; border-radius: 10px; text-align: center; font-weight: 800; font-size: .9rem; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.3s; }
+        #compteur:hover { background: #a7f3d0; }
+        #resultat-quartier { display: none; margin-top: 10px; padding: 12px; background: rgba(5,150,105,.1); border-left: 4px solid var(--teal); color: #065f46; border-radius: 8px; font-weight: 700; font-size: .85rem; animation: fadeInUp 0.3s both; }
+        .boite-resultat { padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: .85rem; max-height: 240px; overflow-y: auto; color: var(--ink); }
+        .boite-journal { padding: 10px; background: #0f172a; color: #94a3b8; border-radius: 10px; font: .78rem/1.45 Consolas, monospace; max-height: 100px; overflow-y: auto; }
+
+        .sidebar-footer { padding: 9px 16px; border-top: 1px solid var(--border); background: var(--white); font-size: .68rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+        .sidebar-footer svg { color: var(--teal); margin-right: 5px; }
+
+        /* ===== CARTE ===== */
+        .map-wrapper { flex: 1; position: relative; overflow: hidden; }
+        #map { width: 100%; height: 100%; z-index: 1; }
+
+        /* ===== LÉGENDE SUR LA CARTE (VERTICALE) ===== */
+        .legende {
+            background: var(--white); padding: 12px 16px; border-radius: 14px;
+            box-shadow: var(--shadow-md); font-size: 12px; border: 1px solid var(--border);
+            display: flex; flex-direction: column; gap: 10px; color: var(--ink);
+            min-width: 220px;
+        }
+        .legende-ligne { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+        .legende-item { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 11px; }
+        
+        /* Les points (structures) */
+        .legende .dot { 
+            display: inline-block; width: 12px; height: 12px; border-radius: 50%; 
+            border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.2); flex-shrink: 0;
+        }
+        /* Les carrés (densité) */
+        .legende .square { 
+            display: inline-block; width: 14px; height: 14px; border-radius: 3px; 
+            border: 1px solid #94a3b8; flex-shrink: 0;
+        }
+        .legende-titre { 
+            font-size: 10px; font-weight: 800; text-transform: uppercase; 
+            color: var(--muted); text-align: left; letter-spacing: 1px; font-family: var(--titre); 
+            border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 2px;
+        }
+
+
+        /* ===== HABILLAGE PROFESSIONNEL ===== */
+        .svgi { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.14em; flex-shrink: 0; }
+        .svgi.spin { animation: svgspin .9s linear infinite; }
+        @keyframes svgspin { to { transform: rotate(360deg); } }
+
+        .header { background: linear-gradient(90deg, #03141e, #061d28 55%, #0b3a46); border-bottom: 0; box-shadow: 0 2px 14px rgba(3,20,30,.35); }
+        .header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--teal), #34d399, var(--gold), #34d399, var(--teal)); opacity: .85; }
+        .brand-logo { position: relative; width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; }
+        .brand-logo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: contain; border-radius: 10px; }
+        .brand-emblem { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #059669, #0f766e 60%, #0f172a); display: grid; place-items: center; color: #fff; box-shadow: 0 6px 14px rgba(5,150,105,.35); }
+        .btn-connexion, .btn-connexion:hover { text-decoration: none !important; }
+
+        .sidebar { background: #f4f7fa; }
+        .sidebar-kpis { gap: 8px; padding: 14px 14px 16px; background: linear-gradient(135deg, #061d28, #0b4a5d); }
+        .kpi { flex-direction: column; align-items: center; text-align: center; gap: 5px; padding: 11px 6px 10px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); }
+        .kpi:hover { transform: none; background: rgba(255,255,255,.12); }
+        .kpi-ico { width: 28px; height: 28px; border-radius: 9px; font-size: .95rem; }
+        .kpi-txt { align-items: center; }
+        .kpi-val { font-size: 1.45rem; letter-spacing: -.5px; }
+        .kpi-lbl { font-size: .58rem; letter-spacing: .7px; white-space: nowrap; }
+
+        .tabs { margin: 14px 14px 0; padding: 4px; background: #e6ebf1; border-radius: 14px; }
+        .tab-btn { flex-direction: column; gap: 3px; padding: 8px 2px; font-size: .7rem; border-radius: 11px; letter-spacing: .2px; }
+        .tab-btn .svgi { font-size: 1.05rem; }
+        .tab-btn.active { box-shadow: 0 2px 8px rgba(15,23,42,.14); }
+
+        .tab-content { padding: 14px 14px 20px; scrollbar-width: thin; }
+        .tab-content::-webkit-scrollbar { width: 7px; }
+        .tab-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .card { border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(15,23,42,.05); }
+        .card:hover { transform: none; border-color: #a7f3d0; box-shadow: 0 8px 20px -10px rgba(15,23,42,.2); }
+        .card-title { font-size: .7rem; letter-spacing: .9px; }
+        .card-title .ico { width: 28px; height: 28px; border-radius: 9px; font-size: .9rem; }
+        .btn-primary { background: linear-gradient(135deg, #061d28, #0b4a5d); }
+        .btn-primary:hover { background: linear-gradient(135deg, #059669, #0d9488); }
+        .action-row:hover { transform: translateX(2px); }
+        .champ label { display: block; }
+        #compteur { background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 1px solid #a7f3d0; }
+        .sidebar-footer { background: #fff; font-weight: 600; }
+        .toggle-sidebar { color: var(--muted); }
+        .toggle-sidebar:hover { color: var(--teal); }
+
+
+        /* ===== NAVIGATION : style épuré à soulignement ===== */
+        .header-nav { gap: 6px; }
+        .header-nav > a, .nav-dd-btn { position: relative; padding: 10px 14px; border-radius: 0; background: transparent !important; box-shadow: none !important; color: #aebfca; font: 600 .88rem var(--corps); letter-spacing: .2px; }
+        .header-nav > a::after, .nav-dd-btn::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #34d399, #fbbf24); transform: scaleX(0); transform-origin: left; transition: transform .28s ease; }
+        .header-nav > a:hover, .nav-dd-btn:hover, .nav-dd.open .nav-dd-btn { color: #fff; }
+        .header-nav > a:hover::after, .nav-dd-btn:hover::after, .nav-dd.open .nav-dd-btn::after, .nav-dd:hover .nav-dd-btn::after { transform: scaleX(1); }
+        .header-nav > a.actif, .nav-dd-btn.actif { color: #fff; }
+        .header-nav > a.actif::after, .nav-dd-btn.actif::after { transform: scaleX(1); }
+
+        .nav-dd-menu { top: calc(100% + 6px); border: 0; border-radius: 16px; padding: 8px; min-width: 230px; box-shadow: 0 18px 40px rgba(3,20,30,.35), 0 0 0 1px rgba(15,23,42,.06); }
+        .nav-dd-menu::before { content: ""; position: absolute; top: -12px; left: 0; right: 0; height: 12px; }
+        .nav-dd-menu a { border-radius: 10px; padding: 11px 14px; font-weight: 600; border-left: 3px solid transparent; }
+        .nav-dd-menu a:hover { background: #f0fdf9; color: #047857; border-left-color: var(--teal); }
+        .nav-dd:hover .nav-dd-menu, .nav-dd.open .nav-dd-menu { animation: menuIn .18s ease; }
+        @keyframes menuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+        .header-nav .btn-connexion { display: inline-flex; align-items: center; gap: 8px; margin-left: 14px; padding: 9px 20px !important; border-radius: 999px; background: linear-gradient(135deg, #fcd34d, #fbbf24) !important; color: #03141e !important; font: 800 .86rem var(--titre); letter-spacing: .2px; box-shadow: 0 6px 16px rgba(251,191,36,.28) !important; transition: .25s; }
+        .header-nav .btn-connexion::after { display: none; }
+        .header-nav .btn-connexion:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(251,191,36,.4) !important; }
+        .header-nav .compte-btn { margin-left: 14px; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.2); color: #fff; }
+        .header-nav .compte-btn::after { display: none; }
+        .header-nav .compte-btn:hover { background: rgba(255,255,255,.16) !important; }
+
+        @media (max-width: 1000px) {
+            .header-nav > a::after, .nav-dd-btn::after { display: none; }
+            .header-nav > a, .nav-dd-btn { text-align: left; border-radius: 10px; }
+            .header-nav > a.actif, .nav-dd-btn.actif { background: rgba(5,150,105,.28) !important; }
+            .header-nav > a:hover, .nav-dd-btn:hover { background: rgba(255,255,255,.08) !important; }
+            .header-nav .btn-connexion, .header-nav .compte-btn { margin: 8px 0 0; justify-content: center; }
+        }
+
+
+        /* ===== RECHERCHE : SUGGESTIONS AUTOMATIQUES ===== */
+        .champ-icone { position: relative; }
+        .suggestions { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 34px rgba(15,23,42,.2); z-index: 80; max-height: 340px; overflow-y: auto; padding: 6px; }
+        .suggestions.open { display: block; animation: fadeInUp .15s ease both; }
+        .sg-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+        .sg-item:hover, .sg-item.actif { background: #f0fdf9; }
+        .sg-ico { width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-size: .85rem; flex-shrink: 0; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(15,23,42,.12); }
+        .sg-txt { min-width: 0; flex: 1; }
+        .sg-txt b { display: block; font-size: .85rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sg-txt small { display: block; font-size: .72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sg-item mark { background: #fef08a; color: inherit; border-radius: 3px; padding: 0 1px; }
+        .sg-vide { padding: 14px; color: var(--muted); text-align: center; font-size: .84rem; }
+        .sg-pied { padding: 7px 10px 3px; font-size: .72rem; color: var(--muted); text-align: center; border-top: 1px solid var(--border); margin-top: 4px; }
+
+        /* ===== MODAL STATS ===== */
+        #overlay-tableau { display: none; position: fixed; inset: 0; background: rgba(3,20,30,0.7); backdrop-filter: blur(3px); z-index: 2000; align-items: center; justify-content: center; }
+        .modal { background: var(--white); width: 90%; max-width: 1000px; max-height: 80vh; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg); animation: zoomIn 0.2s ease-out; }
+        @keyframes zoomIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-header { padding: 20px; background: var(--bg); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h2 { margin: 0; font-size: 1.2rem; color: var(--ink); font-family: var(--titre); }
+        .modal-body { padding: 0; overflow-y: auto; flex: 1; }
+        .btn-close { background: var(--red); color: white; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 700; transition: 0.2s; font-family: var(--corps); }
+        .btn-close:hover { background: #a93226; transform: scale(1.05); }
+
+        .tab-stats { border-collapse: collapse; width: 100%; text-align: center; font-size: 0.9rem; color: var(--ink); }
+        .tab-stats th, .tab-stats td { border-bottom: 1px solid var(--border); padding: 12px; }
+        .tab-stats th { background: #f8fafc; color: var(--muted); font-weight: 800; position: sticky; top: 0; text-transform: uppercase; font-size: .72rem; letter-spacing: 1px; }
+        .tab-stats tr:hover { background: #f8fafc; }
+        .tab-stats td:first-child { text-align: left; font-weight: 600; }
+
+        .btn-itin { margin-top: 8px; padding: 6px 10px; cursor: pointer; background: var(--navy); color: #fff; border: 0; border-radius: 8px; font-size: 0.8rem; width: 100%; font-weight: 700; transition: 0.2s; font-family: var(--corps); }
+        .btn-itin:hover { background: var(--teal); transform: translateY(-1px); }
+
+        /* ===== SIGNALEMENT (MODALE) ===== */
+        .btn-signal { margin-top: 6px; padding: 6px 10px; cursor: pointer; background: transparent; color: #b45309; border: 1px solid var(--gold); border-radius: 8px; font-size: 0.78rem; width: 100%; font-weight: 700; font-family: var(--corps); transition: 0.2s; }
+        .btn-signal:hover { background: #fffbeb; transform: translateY(-1px); }
+        
+        .signal-fond { position: fixed; inset: 0; background: rgba(3,20,30,0.7); backdrop-filter: blur(4px); z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .signal-fond[hidden] { display: none; }
+        
+        .signal-carte { background: var(--white); color: var(--ink); width: 100%; max-width: 460px; border-radius: 20px; box-shadow: var(--shadow-lg); overflow: hidden; animation: zoomIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; }
+        
+        .signal-header { background: var(--bg); padding: 24px 24px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: flex-start; }
+        .signal-icon-box { width: 44px; height: 44px; border-radius: 12px; background: #fffbeb; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+        .signal-header h3 { margin: 0 0 4px; color: var(--ink); font-family: var(--titre); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.5px; }
+        
+        .signal-header p { margin: 0; color: var(--muted); font-size: 0.9rem; font-weight: 500; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .signal-header p strong { color: var(--teal); font-weight: 700; font-size: 1rem; }
+        .signal-type-badge {
+            font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 6px;
+            background: var(--white); color: var(--ink); border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .signal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 0.85rem; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; align-items: center; margin: 0; }
+        .form-group label .facultatif { font-weight: 500; color: var(--muted); font-size: 0.75rem; }
+        
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .input-wrapper svg { position: absolute; left: 14px; color: var(--muted); font-size: 0.9rem; pointer-events: none; }
+        .input-wrapper select, .input-wrapper input, .input-wrapper textarea {
+            width: 100%; padding: 12px 14px 12px 38px; border: 1.5px solid var(--border); 
+            border-radius: 12px; font: inherit; font-size: 0.92rem; background: var(--white); 
+            color: var(--ink); transition: 0.2s; outline: none;
+        }
+        .input-wrapper textarea { resize: vertical; min-height: 100px; padding-top: 12px; }
+        .input-wrapper select { appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+        
+        .input-wrapper select:focus, .input-wrapper input:focus, .input-wrapper textarea:focus { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(5,150,105,0.14); }
+        .input-wrapper select:focus + svg, .input-wrapper input:focus + svg { color: var(--teal); }
+
+        .compteur-chars { font-size: 0.75rem; color: var(--muted); text-align: right; margin-top: 2px; font-weight: 600; }
+
+        .signal-actions { display: flex; gap: 12px; margin-top: 8px; }
+        .signal-actions button { flex: 1; height: 46px; border: none; border-radius: 12px; font: 700 0.95rem var(--titre); cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        #signalAnnuler { background: var(--bg); color: var(--ink); border: 1.5px solid var(--border); }
+        #signalAnnuler:hover { background: #e2e8f0; color: var(--navy); transform: translateY(-2px); }
+        #signalEnvoyer { background: var(--teal); color: #fff; box-shadow: 0 4px 12px rgba(5,150,105,0.25); }
+        #signalEnvoyer:hover { background: #047857; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(5,150,105,0.35); }
+        #signalEnvoyer:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: none; }
+        
+        #signalMsg { margin-top: 12px; font-size: 0.85rem; border-radius: 8px; text-align: center; font-weight: 600; }
+        #signalMsg.ok  { background: var(--mint); color: #065f46; padding: 12px; border: 1px solid #a7f3d0; }
+        #signalMsg.err { background: #fdecea; color: var(--red); padding: 12px; border: 1px solid #f5c6cb; }
+
+        /* BOUTON "CLIQUER SUR LA CARTE" */
+        .btn-choisir-carte {
+            background: var(--teal); color: #fff; border: none; padding: 8px 14px; border-radius: 8px;
+            font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center;
+            gap: 6px; margin-top: 4px; transition: 0.2s; font-family: var(--corps);
+        }
+        .btn-choisir-carte:hover { background: #047857; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(5,150,105,0.2); }
+
+        /* ===== POLISSAGE DE LA CARTE ===== */
+        .leaflet-container { font-family: var(--corps); background: #e8eef3; }
+        .leaflet-bar { border: 0 !important; border-radius: 12px !important; box-shadow: 0 4px 14px rgba(15,23,42,.14) !important; overflow: hidden; }
+        .leaflet-bar a { width: 34px !important; height: 34px !important; line-height: 34px !important; color: #0f172a; border-bottom: 1px solid #e2e8f0 !important; }
+        .leaflet-bar a:last-child { border-bottom: 0 !important; }
+        .leaflet-bar a:hover { background: #ecfdf5; color: #047857; }
+        .leaflet-control-layers { border: 0 !important; border-radius: 12px !important; box-shadow: 0 4px 14px rgba(15,23,42,.14) !important; }
+        .leaflet-control-attribution { background: rgba(255,255,255,.75) !important; border-radius: 8px 0 0 0; font-size: 10px; backdrop-filter: blur(4px); }
+        .leaflet-control-scale-line { background: rgba(255,255,255,.85); border: 1.5px solid #475569; border-top: 0; font: 700 10px var(--corps); color: #334155; border-radius: 0 0 4px 4px; }
+        .leaflet-popup-content-wrapper { border-radius: 16px; box-shadow: 0 14px 34px rgba(15,23,42,.22); padding: 2px; }
+        .leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.55; color: var(--ink); }
+        .leaflet-popup-tip { box-shadow: 0 6px 14px rgba(15,23,42,.15); }
+        .fleche-nord { border: 0 !important; border-radius: 12px !important; }
+
+        /* Regroupements (clusters) aux couleurs du portail */
+        .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: rgba(5,150,105,.25); }
+        .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: linear-gradient(135deg, #0b4a5d, #059669); color: #fff; font: 800 12px var(--titre); box-shadow: 0 2px 8px rgba(3,20,30,.35); border: 2px solid #fff; }
+        .marker-cluster-medium div { background: linear-gradient(135deg, #0b4a5d, #0d9488); }
+        .marker-cluster-large { background: rgba(251,191,36,.35); }
+        .marker-cluster-large div { background: linear-gradient(135deg, #061d28, #d97706); }
+        .marker-cluster div { width: 32px; height: 32px; margin-left: 4px; margin-top: 4px; line-height: 28px; border-radius: 50%; }
+
+        /* Pastilles plus fines */
+        .pin-st { width: 26px; height: 26px; font-size: 11px; border-width: 2px; box-shadow: 0 2px 5px rgba(15,23,42,.35); }
+        .zoom-moyen .pin-st { width: 20px; height: 20px; font-size: 9px; }
+        .zoom-loin .pin-st { width: 11px; height: 11px; }
+
+        /* Légende compacte */
+        .legende { min-width: 0; width: 190px; padding: 12px 14px; gap: 8px; border-radius: 16px; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border: 0; box-shadow: 0 10px 28px rgba(15,23,42,.18); }
+        .legende-ligne { gap: 6px; }
+        .legende-item { font-size: 12px; gap: 9px; }
+        .legende .pin-st, .zoom-loin .legende .pin-st, .zoom-moyen .legende .pin-st { width: 20px; height: 20px; font-size: 9px; border-width: 2px; }
+        .legende-titre { border-bottom: 0; padding-bottom: 0; letter-spacing: .9px; }
+        .legende-densite { display: flex; width: 100%; gap: 3px; }
+        .legende-densite div { flex: 1; text-align: center; font: 700 10px var(--corps); color: var(--muted); }
+        .legende-densite span { display: block; height: 10px; border-radius: 3px; margin-bottom: 3px; border: 0; }
+        @media (max-width: 760px) { .legende { width: 160px; padding: 10px 12px; } }
+
+        /* ===== MARQUEURS & ANIMATIONS ===== */
+        .pin-wrap { background: transparent; border: none; display: flex; align-items: center; justify-content: center; }
+        .pin-st { width: 30px; height: 30px; border-radius: 50%; background: var(--c); border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.45);
+                  display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; transition: width .15s, height .15s; }
+        .pin-st:hover { transform: scale(1.15); }
+        .zoom-moyen .pin-st { width: 22px; height: 22px; font-size: 10px; border-width: 2px; }
+        .zoom-loin .pin-st { width: 12px; height: 12px; border-width: 2px; }
+        .zoom-loin .pin-st svg { display: none; }
+        .legende .pin-st { width: 22px; height: 22px; font-size: 10px; border-width: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+        .zoom-loin .legende .pin-st { width: 22px; height: 22px; border-width: 2px; }
+        .zoom-loin .legende .pin-st svg { display: inline-block; }
+        .custom-marker { background: transparent; border: none; transition: transform 0.2s; }
+        .custom-marker:hover { transform: scale(1.3); z-index: 1000 !important; }
+
+        @keyframes pulse-ring { 0% { transform: scale(0.9); opacity: 1; } 50% { transform: scale(1.1); opacity: 0.7; } 100% { transform: scale(0.9); opacity: 1; } }
+        .point-visible path { animation: pulse-ring 2s infinite; transform-origin: center; }
+
+        /* ===== MODAL EXPORTATION CARTE ===== */
+        #modalExport {
+            display: none; position: fixed; inset: 0; background: rgba(3,20,30,0.7);
+            backdrop-filter: blur(3px); z-index: 6000; align-items: center; justify-content: center;
+        }
+        .export-box {
+            background: var(--white); width: 90%; max-width: 450px; border-radius: 20px;
+            box-shadow: var(--shadow-lg); overflow: hidden; animation: zoomIn 0.3s ease-out;
+            display: flex; flex-direction: column;
+        }
+        .export-header {
+            background: var(--bg); padding: 20px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .export-header h3 { margin: 0; font-family: var(--titre); color: var(--ink); font-size: 1.2rem; }
+        .export-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+        .export-body label { font-size: 0.85rem; font-weight: 700; color: var(--ink); }
+        .export-body input {
+            width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px;
+            font-family: var(--corps); font-size: 0.95rem; outline: none; transition: 0.2s;
+        }
+        .export-body input:focus { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(5,150,105,0.14); }
+        .export-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .export-actions button {
+            flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: 700;
+            cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+            font-family: var(--titre); font-size: 0.95rem;
+        }
+        .btn-export-img { background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; }
+        .btn-export-img:hover { background: #0284c7; color: white; transform: translateY(-2px); }
+        .btn-export-pdf { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .btn-export-pdf:hover { background: #b91c1c; color: white; transform: translateY(-2px); }
+        .btn-export-close { background: transparent; border: none; font-size: 1.2rem; color: var(--muted); cursor: pointer; transition: 0.2s; }
+        .btn-export-close:hover { color: var(--red); transform: scale(1.1); }
+
+        /* Titre qui apparaîtra sur l'image/PDF généré */
+        #exportTitreAffichage {
+            display: none; position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #ffffff; padding: 10px 24px; border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-family: var(--titre); font-weight: 800;
+            font-size: 1.4rem; color: var(--navy); z-index: 9999; text-align: center;
+            border: 2px solid var(--teal); white-space: nowrap;
+        }
+
+        /* ===== EXPORT : on cache seulement les boutons, pas la légende ni la flèche nord ===== */
+        .export-en-cours .leaflet-control-container { display: none !important; }
+        .export-en-cours .leaflet-bar,
+        .export-en-cours .leaflet-control-layers,
+        .export-en-cours .leaflet-control-measure { display: none !important; }
+
+        /* ===== IMPRESSION ===== */
+        @media print {
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+            .header, .sidebar, .toggle-sidebar, .signal-fond, #modalExport { display: none !important; }
+            .app-container { display: block; height: 100vh; }
+            .map-wrapper { width: 100%; height: 100%; }
+            .leaflet-control-zoom, .leaflet-control-layers, .leaflet-control-measure { display: none !important; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { position: absolute; height: 100%; }
+            .toggle-sidebar { z-index: 1001; }
+        }
+
+        /* ===== VERSION MOBILE : panneau en tiroir, carte toujours visible ===== */
+        .toggle-label { display: none; }
+        @media (max-width: 768px) {
+            html, body { overflow-x: hidden; }
+            .app-container { height: calc(100vh - 64px); height: calc(100dvh - 64px); overflow: hidden; }
+            .header { padding: 0 14px; }
+
+            /* tiroir */
+            .sidebar { left: 0; right: 0; bottom: 0; top: auto; width: 100%; height: 62%; max-height: calc(100% - 20px);
+                       margin-left: 0 !important; border-right: 0; border-radius: 22px 22px 0 0; overflow: hidden; z-index: 1000;
+                       box-shadow: 0 -10px 34px rgba(15,23,42,.28); transform: translateY(0); transition: transform .32s cubic-bezier(.4,0,.2,1); }
+            .sidebar.collapsed { transform: translateY(105%); box-shadow: none; }
+            .sidebar::before { content: ""; display: block; width: 44px; height: 5px; border-radius: 3px; background: #cbd5e1; margin: 8px auto 0; flex-shrink: 0; }
+
+            /* bouton flottant : ouvre / ferme le tiroir */
+            .toggle-sidebar, .sidebar.collapsed + .toggle-sidebar {
+                left: 50%; right: auto; top: auto; bottom: calc(62% + 10px); margin-left: 0; transform: translateX(-50%);
+                width: auto; height: 42px; padding: 0 18px; gap: 8px; border-radius: 21px; border: 0; z-index: 1001;
+                background: var(--teal); color: #fff; box-shadow: 0 8px 22px rgba(5,150,105,.45);
+                transition: bottom .32s cubic-bezier(.4,0,.2,1);
+            }
+            .sidebar.collapsed + .toggle-sidebar { bottom: 18px; }
+            .toggle-sidebar:hover { color: #fff; }
+            .toggle-sidebar #toggleIcon { transform: rotate(-90deg); }
+            .toggle-label { display: inline; font: 800 .88rem var(--titre); }
+
+            /* chiffres clés plus compacts : les filtres apparaissent plus vite */
+            .sidebar-kpis { padding-top: 10px; padding-bottom: 10px; }
+            .kpi { padding: 7px 6px; gap: 2px; }
+            .kpi-ico { display: none; }
+            .kpi-val { font-size: 1.2rem; }
+
+            /* confort tactile : pas de zoom automatique sur iPhone, boutons plus faciles à toucher */
+            .sidebar input, .sidebar select, .sidebar textarea { font-size: 16px; }
+            .sidebar button, .sidebar .btn { min-height: 42px; }
+
+            /* légende et contrôles de la carte : plus compacts, au-dessus du bouton */
+            .legende { width: 150px; padding: 9px 11px; font-size: 11px; }
+            .leaflet-bottom { margin-bottom: 66px; }
+            .leaflet-control-layers { max-width: 70vw; }
+            .leaflet-popup-content { max-width: 70vw !important; margin: 12px 14px; }
+            .leaflet-popup-content-wrapper { max-width: 82vw; }
+        }
+        @media (max-width: 380px) { .header .logo-txt small, .header small { display: none; } }
+    </style>
+<script src="js/theme.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="ic-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="ic-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="ic-triangle-exclamation" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+<symbol id="ic-spinner" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-6.2-8.55"/></symbol>
+<symbol id="ic-object-ungroup" viewBox="0 0 24 24"><rect x="3" y="3" width="10" height="10" rx="1.5"/><rect x="11" y="11" width="10" height="10" rx="1.5"/></symbol>
+<symbol id="ic-object-group" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="2"/><rect x="6" y="6" width="5" height="5" rx="1"/><rect x="13" y="12" width="5" height="6" rx="1"/></symbol>
+<symbol id="ic-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></symbol>
+<symbol id="ic-diamond-turn-right" viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/><path d="M9.5 15v-2.5A1.5 1.5 0 0111 11h4M13 9l2 2-2 2"/></symbol>
+<symbol id="ic-street-view" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 9v6M8 11l4 1 4-1M9.5 21l2.5-6 2.5 6"/></symbol>
+<symbol id="ic-paper-plane" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></symbol>
+<symbol id="ic-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
+<symbol id="ic-location-dot" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="ic-map-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="ic-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="ic-list-ul" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="ic-list-ol" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></symbol>
+<symbol id="ic-hospital" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v6M9 11h6M10 21v-3h4v3"/></symbol>
+<symbol id="ic-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="ic-xmark" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="ic-trash-can" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+<symbol id="ic-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+<symbol id="ic-sliders" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h10M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+<symbol id="ic-screwdriver-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></symbol>
+<symbol id="ic-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3 3 0 000-6h-4a3 3 0 010-6h6"/></symbol>
+<symbol id="ic-rotate-left" viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="ic-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="ic-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></symbol>
+<symbol id="ic-person-walking-arrow-right" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></symbol>
+<symbol id="ic-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></symbol>
+<symbol id="ic-magnifying-glass" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+<symbol id="ic-location-crosshairs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r=".8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+<symbol id="ic-crosshairs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r=".8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+<symbol id="ic-heart-pulse" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0016.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M3.2 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.3"/></symbol>
+<symbol id="ic-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></symbol>
+<symbol id="ic-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/></symbol>
+<symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="ic-clipboard-list" viewBox="0 0 24 24"><path d="M8 4h8v3H8z"/><path d="M16 5h2a1 1 0 011 1v14a1 1 0 01-1 1H6a1 1 0 01-1-1V6a1 1 0 011-1h2"/><path d="M9 12h6M9 16h6"/></symbol>
+<symbol id="ic-clipboard-check" viewBox="0 0 24 24"><path d="M8 4h8v3H8z"/><path d="M16 5h2a1 1 0 011 1v14a1 1 0 01-1 1H6a1 1 0 01-1-1V6a1 1 0 011-1h2"/><path d="M9 14l2 2 4-4"/></symbol>
+<symbol id="ic-city" viewBox="0 0 24 24"><rect x="3" y="9" width="7" height="12" rx="1"/><rect x="10" y="3" width="11" height="18" rx="1"/><path d="M6 13h1M6 17h1M13 7h2M17 7h1M13 11h2M17 11h1M13 15h2M17 15h1"/></symbol>
+<symbol id="ic-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="ic-chart-simple" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="ic-chart-pie" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1112 3v9h9z"/><path d="M15 3.5A9 9 0 0120.5 9H15V3.5z"/></symbol>
+<symbol id="ic-calculator" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></symbol>
+<symbol id="ic-bullseye" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="ic-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+<symbol id="ic-arrow-up-right-from-square" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h5"/></symbol>
+<symbol id="ic-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5L5 21"/></symbol>
+<symbol id="ic-file-pdf" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></symbol>
+<symbol id="ic-envelope" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+<symbol id="ic-google" viewBox="0 0 24 24"><path d="M20.5 12A8.5 8.5 0 1112 3.5c2.2 0 4 .8 5.4 2.1"/><path d="M12 12h8.5"/></symbol>
+<symbol id="ic-house-medical" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M12 13v5M9.5 15.5h5"/></symbol>
+<symbol id="ic-kit-medical" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M12 11v6M9 14h6"/></symbol>
+<symbol id="ic-stethoscope" viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 008 0V3M5 3h2M13 3h2M10 13v2a5 5 0 0010 0v-3"/><circle cx="20" cy="10" r="2"/></symbol>
+<symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></symbol>
+<symbol id="ic-pills" viewBox="0 0 24 24"><path d="M10.5 20.5l-7-7a4.95 4.95 0 117-7l7 7a4.95 4.95 0 11-7 7z"/><path d="M8.5 8.5l7 7"/></symbol>
+</svg>
+
+    <!-- EN-TÊTE -->
+    <header class="header">
+        <a href="accueil.html" class="header-brand">
+            <span class="brand-logo"><img src="images/logo.png" alt="Logo Santé Thiès" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none'"><span class="brand-emblem"><svg class="svgi" style="font-size:22px" aria-hidden="true"><use href="#ic-hospital"/></svg></span></span>
+            <span>SANTÉ <span style="color: var(--teal);">THIÈS</span><small>Géoportail sanitaire</small></span>
+        </a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Menu" onclick="document.getElementById('headerNav').classList.toggle('open')">☰</button>
+        <nav class="header-nav" id="headerNav">
+            <a href="accueil.html">Accueil</a>
+            <div class="nav-dd">
+                <button type="button" class="nav-dd-btn actif">Carte</button>
+                <div class="nav-dd-menu">
+                    <a href="index.html">Carte interactive</a>
+                    <a href="accueil.html#garde">Pharmacies de garde</a>
+                </div>
+            </div>
+            <div class="nav-dd">
+                <button type="button" class="nav-dd-btn">Analyses</button>
+                <div class="nav-dd-menu">
+                    <a href="accueil.html#dashboard">Tableau de bord</a>
+                    <a href="accueil.html#analyse">Analyse spatiale</a>
+                </div>
+            </div>
+            <div class="nav-dd">
+                <button type="button" class="nav-dd-btn">Signalement</button>
+                <div class="nav-dd-menu">
+                    <a onclick="signalerSansStructure(); document.getElementById('headerNav').classList.remove('open');">Signaler un problème</a>
+                    <a href="suivi.php">Suivi des signalements</a>
+                </div>
+            </div>
+            <a href="contact.php">Contact</a>
+            <span id="compte"><a href="login.php" class="btn-connexion"><svg class="svgi" aria-hidden="true"><use href="#ic-user"/></svg> Connexion</a></span>
+        </nav>
+    </header>
+
+    <!-- APP CONTAINER -->
+    <div class="app-container" id="appContainer">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+
+            <!-- CHIFFRES CLÉS -->
+            <div class="sidebar-kpis">
+                <div class="kpi"><span class="kpi-ico"><svg class="svgi" aria-hidden="true"><use href="#ic-hospital"/></svg></span>
+                    <div class="kpi-txt"><span class="kpi-val" id="kpi-structures">...</span><span class="kpi-lbl">Structures</span></div></div>
+                <div class="kpi"><span class="kpi-ico"><svg class="svgi" aria-hidden="true"><use href="#ic-map"/></svg></span>
+                    <div class="kpi-txt"><span class="kpi-val" id="kpi-quartiers">...</span><span class="kpi-lbl">Quartiers</span></div></div>
+                <div class="kpi"><span class="kpi-ico"><svg class="svgi" aria-hidden="true"><use href="#ic-city"/></svg></span>
+                    <div class="kpi-txt"><span class="kpi-val" id="kpi-communes">...</span><span class="kpi-lbl">Communes</span></div></div>
+            </div>
+
+            <!-- ONGLETS -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('filtres', this)"><svg class="svgi" aria-hidden="true"><use href="#ic-sliders"/></svg> Filtres</button>
+                <button class="tab-btn" onclick="switchTab('analyses', this)"><svg class="svgi" aria-hidden="true"><use href="#ic-chart-simple"/></svg> Analyses</button>
+                <button class="tab-btn" onclick="switchTab('garde', this)"><svg class="svgi" aria-hidden="true"><use href="#ic-moon"/></svg> Garde</button>
+                <button class="tab-btn" onclick="switchTab('outils', this)"><svg class="svgi" aria-hidden="true"><use href="#ic-screwdriver-wrench"/></svg> Outils</button>
+            </div>
+
+            <!-- ===== FILTRES ===== -->
+            <div id="tab-filtres" class="tab-content active">
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-magnifying-glass"/></svg></span>Recherche</div></div>
+                    <div class="champ-icone"><svg class="svgi" aria-hidden="true"><use href="#ic-hospital"/></svg>
+                        <input type="text" id="recherche_nom" placeholder="Nom, type ou quartier…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions">
+                        <div id="suggestions" class="suggestions" role="listbox"></div></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-filter"/></svg></span>Filtres</div></div>
+                    <div class="grille-2">
+                        <div class="champ"><label for="type">Type</label>
+                            <select id="type" onchange="appliquer()"><option value="*">Tous les types</option></select></div>
+                        <div class="champ"><label for="milieu">Milieu</label>
+                            <select id="milieu" onchange="appliquer()"><option value="*">Tous les milieux</option></select></div>
+                    </div>
+                    <div class="grille-2">
+                        <div class="champ"><label for="commune">Commune</label>
+                            <select id="commune" onchange="changerCommune(this.value)"><option value="*">Toutes les communes</option></select></div>
+                        <div class="champ"><label for="quartier">Quartier</label>
+                            <select id="quartier" onchange="appliquer()"><option value="*">Tous les quartiers</option></select></div>
+                    </div>
+                    <div class="btn-grid">
+                        <button class="btn btn-primary btn-sm" onclick="appliquer()"><svg class="svgi" aria-hidden="true"><use href="#ic-check"/></svg> Appliquer</button>
+                        <button class="btn btn-outline btn-sm" onclick="reinitialiser()"><svg class="svgi" aria-hidden="true"><use href="#ic-rotate-left"/></svg> Réinitialiser</button>
+                    </div>
+                    <div id="compteur">Chargement...</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-calculator"/></svg></span>Statistique de zone</div></div>
+                    <button class="action-row" onclick="nombreDansQuartier()">
+                        <span class="ar-ico"><svg class="svgi" aria-hidden="true"><use href="#ic-list-ol"/></svg></span>
+                        <span class="ar-txt"><b>Compter les structures</b><small>Dans le quartier sélectionné</small></span>
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-chevron-right"/></svg>
+                    </button>
+                    <div id="resultat-quartier"></div>
+                </div>
+            </div>
+
+            <!-- ===== ANALYSES ===== -->
+            <div id="tab-analyses" class="tab-content">
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-street-view"/></svg></span>Autour de moi</div></div>
+                    <div class="btn-grid">
+                        <button class="btn btn-outline btn-sm" onclick="localiser()"><svg class="svgi" aria-hidden="true"><use href="#ic-location-dot"/></svg> Ma position</button>
+                        <button class="btn btn-primary btn-sm" onclick="prochesDeMoi()"><svg class="svgi" aria-hidden="true"><use href="#ic-person-walking-arrow-right"/></svg> 5 plus proches</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-bullseye"/></svg></span>Recherche par rayon</div></div>
+                    <div class="btn-grid" style="grid-template-columns: 1fr 1.3fr; align-items: end;">
+                        <div class="champ" style="margin:0;"><label for="rayon">Rayon</label>
+                            <div class="champ-icone"><input type="number" id="rayon" value="500" min="50" step="50" style="padding-right:30px;"><span class="suffixe">m</span></div></div>
+                        <button class="btn btn-outline btn-sm" onclick="activerRayon()" style="height:41px;"><svg class="svgi" aria-hidden="true"><use href="#ic-crosshairs"/></svg> Choisir le centre</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-chart-pie"/></svg></span>Statistiques globales</div></div>
+                    <button class="action-row danger" onclick="quartiersSansStructure()">
+                        <span class="ar-ico"><svg class="svgi" aria-hidden="true"><use href="#ic-ban"/></svg></span>
+                        <span class="ar-txt"><b>Quartiers sans structure</b><small>Zones non couvertes</small></span>
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-chevron-right"/></svg>
+                    </button>
+                    <button class="action-row" onclick="tableauParType()">
+                        <span class="ar-ico"><svg class="svgi" aria-hidden="true"><use href="#ic-table"/></svg></span>
+                        <span class="ar-txt"><b>Tableau détaillé</b><small>Structures par quartier et par type</small></span>
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-chevron-right"/></svg>
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-clipboard-list"/></svg></span>Résultats</div>
+                        <button class="btn-icone" onclick="effacerAnalyse()"><svg class="svgi" aria-hidden="true"><use href="#ic-trash-can"/></svg> Effacer</button>
+                    </div>
+                    <div id="resultats-analyse" class="boite-resultat">Aucune analyse en cours.</div>
+                </div>
+            </div>
+
+            <!-- ===== PHARMACIES DE GARDE ===== -->
+            <div id="tab-garde" class="tab-content">
+                <div class="card">
+                    <div class="card-head">
+                        <div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-moon"/></svg></span>De garde maintenant</div>
+                        <button class="btn-icone" style="color:var(--teal);border-color:#a7f3d0" onclick="chargerGarde()"><svg class="svgi" aria-hidden="true"><use href="#ic-rotate"/></svg> Actualiser</button>
+                    </div>
+                    <div id="garde-compteur" class="garde-compteur">Chargement…</div>
+                    <button class="btn btn-primary btn-sm" onclick="gardeProches()"><svg class="svgi" aria-hidden="true"><use href="#ic-location-dot"/></svg> Les plus proches de moi</button>
+                </div>
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-list"/></svg></span>Liste</div></div>
+                    <div id="garde-liste"></div>
+                    <a href="accueil.html#garde" style="display:block;text-align:center;margin-top:8px;font-size:.8rem;font-weight:700;color:var(--teal);text-decoration:none">Voir le planning des gardes à venir →</a>
+                </div>
+            </div>
+
+            <!-- ===== OUTILS ===== -->
+            <div id="tab-outils" class="tab-content">
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-route"/></svg></span>Itinéraire</div></div>
+                    <div class="champ"><label for="destination">Destination</label>
+                        <select id="destination" onchange="voirDestination()"><option value="">Sélectionner une structure…</option></select></div>
+                    <div class="btn-grid">
+                        <button class="btn btn-primary btn-sm" onclick="itineraireListe()"><svg class="svgi" aria-hidden="true"><use href="#ic-diamond-turn-right"/></svg> Tracer</button>
+                        <button class="btn btn-outline btn-sm" onclick="googleMapsListe()"><svg class="svgi" aria-hidden="true"><use href="#ic-google"/></svg> Google Maps</button>
+                    </div>
+                    <div id="resultats" class="boite-journal" style="margin-top:12px;">Système prêt.</div>
+                </div>
+
+
+                <div class="card">
+                    <div class="card-head"><div class="card-title"><span class="ico"><svg class="svgi" aria-hidden="true"><use href="#ic-map"/></svg></span>Carte</div></div>
+                    <button class="action-row" onclick="toggleLegende()">
+                        <span class="ar-ico"><svg class="svgi" aria-hidden="true"><use href="#ic-list"/></svg></span>
+                        <span class="ar-txt"><b>Légende</b><small>Afficher ou masquer</small></span>
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-eye"/></svg>
+                    </button>
+                    <button class="action-row" onclick="preparerImpression()">
+                        <span class="ar-ico"><svg class="svgi" aria-hidden="true"><use href="#ic-camera"/></svg></span>
+                        <span class="ar-txt"><b>Exporter la carte</b><small>Page A4 : titre, légende, échelle, nord, source</small></span>
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-download"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-footer"><span><svg class="svgi" aria-hidden="true"><use href="#ic-heart-pulse"/></svg>Géoportail sanitaire de Thiès</span><span>L3 Géomatique</span></div>
+        </aside>
+
+        <!-- BOUTON TOGGLE -->
+        <button class="toggle-sidebar" id="toggleBtn" onclick="toggleSidebar()" aria-label="Afficher ou masquer le panneau"><svg class="svgi" aria-hidden="true" id="toggleIcon"><use href="#ic-chevron-left"/></svg><span class="toggle-label" id="toggleLabel">Carte</span></button>
+
+        <!-- MAP -->
+        <div class="map-wrapper">
+            <div id="map"></div>
+            <!-- Élément qui affichera le titre sur la carte lors de la capture -->
+            <div id="exportTitreAffichage"></div>
+        </div>
+    </div>
+
+    <!-- MODAL TABLEAU -->
+    <div id="overlay-tableau">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="titre-tableau">Statistiques</h2>
+                <button class="btn-close" onclick="fermerTableau()">Fermer</button>
+            </div>
+            <div class="modal-body" id="contenu-tableau"></div>
+        </div>
+    </div>
+
+    <!-- MODAL SIGNALEMENT D'UN PROBLÈME -->
+    <div id="modalSignal" class="signal-fond" hidden>
+        <form id="formSignal" class="signal-carte">
+            
+            <!-- En-tête -->
+            <div class="signal-header">
+                <div class="signal-icon-box">
+                    <svg class="svgi" aria-hidden="true"><use href="#ic-triangle-exclamation"/></svg>
+                </div>
+                <div>
+                    <h3>Signaler un problème</h3>
+                    <p>Concernant : <strong id="signalNom"></strong> <span id="signalType" class="signal-type-badge"></span></p>
+                    <button type="button" id="btnChoisirStructure" class="btn-choisir-carte" style="display: none;" onclick="activerSelectionStructure()">
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-location-crosshairs"/></svg> Cliquer sur la carte
+                    </button>
+                </div>
+            </div>
+
+            <!-- Corps -->
+            <div class="signal-body">
+                <input type="hidden" id="signalId">
+
+                <div class="form-group">
+                    <label for="signalMotif">Type de problème <span style="color:var(--red)">*</span></label>
+                    <div class="input-wrapper">
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-list-ul"/></svg>
+                        <select id="signalMotif" required>
+                            <option value="">— Choisir un motif —</option>
+                            <option value="position">Position incorrecte</option>
+                            <option value="fermee">Structure fermée ou déménagée</option>
+                            <option value="info_incorrecte">Nom ou type incorrect</option>
+                            <option value="info_manquante">Information manquante</option>
+                            <option value="autre">Autre problème</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="signalMessage">Description <span style="color:var(--red)">*</span></label>
+                    <div class="input-wrapper">
+                        <svg class="svgi" aria-hidden="true" style="top: 14px; position: absolute;"><use href="#ic-pen"/></svg>
+                        <textarea id="signalMessage" rows="4" minlength="5" maxlength="1000" required placeholder="Expliquez brièvement le problème rencontré…"></textarea>
+                    </div>
+                    <div class="compteur-chars"><span id="charsCount">0</span> / 1000</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="signalContact">Votre contact <span class="facultatif">(facultatif)</span></label>
+                    <div class="input-wrapper">
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-envelope"/></svg>
+                        <input type="text" id="signalContact" maxlength="150" placeholder="E-mail ou numéro de téléphone">
+                    </div>
+                    <div style="font-size: 0.75rem; text-align: right; margin-top: 4px;">
+                        <a href="suivi.php" target="_blank" style="color: var(--teal); font-weight: 600; text-decoration: none;">Déjà signalé ? Suivez vos signalements ici</a>
+                    </div>
+                </div>
+
+                <!-- champ piège pour les robots -->
+                <input type="text" id="signalSite" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute; left:-9999px; width:1px;">
+
+                <div id="signalMsg"></div>
+
+                <!-- Actions -->
+                <div class="signal-actions">
+                    <button type="button" id="signalAnnuler">Annuler</button>
+                    <button type="submit" id="signalEnvoyer">
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-paper-plane"/></svg> Envoyer
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- MODAL EXPORTATION CARTE -->
+    <div id="modalExport">
+        <div class="export-box">
+            <div class="export-header">
+                <h3><svg class="svgi" aria-hidden="true"><use href="#ic-camera"/></svg> Exporter la carte</h3>
+                <button class="btn-export-close" onclick="fermerExport()"><svg class="svgi" aria-hidden="true"><use href="#ic-xmark"/></svg></button>
+            </div>
+            <div class="export-body">
+                <label for="titreExport">Titre de la carte</label>
+                <input type="text" id="titreExport" placeholder="Ex: Structures sanitaires de la ville de Thiès" maxlength="70">
+
+                <label for="auteurExport">Auteur (nom affiché sur la carte)</label>
+                <input type="text" id="auteurExport" placeholder="Votre nom" maxlength="60">
+
+                <label for="sourceExport">Source des données</label>
+                <input type="text" id="sourceExport" value="Données : structures sanitaires et quartiers de Thiès. Fond de carte : © OpenStreetMap, © CARTO." maxlength="200">
+                
+                <div class="export-actions">
+                    <button class="btn-export-img" onclick="genererExport('image')">
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-image"/></svg> Image (PNG)
+                    </button>
+                    <button class="btn-export-pdf" onclick="genererExport('pdf')">
+                        <svg class="svgi" aria-hidden="true"><use href="#ic-file-pdf"/></svg> PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+// MASQUER PANNEAU
+function majBoutonPanneau() {
+    var estFerme = document.getElementById('sidebar').classList.contains('collapsed');
+    document.querySelector('#toggleIcon use').setAttribute('href', estFerme ? '#ic-chevron-right' : '#ic-chevron-left');
+    var lib = document.getElementById('toggleLabel');
+    if (lib) { lib.textContent = estFerme ? 'Filtres et outils' : 'Voir la carte'; }
+}
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+    majBoutonPanneau();
+    setTimeout(function () { map.invalidateSize(); }, 350);
+}
+// Sur téléphone, on démarre avec la carte en plein écran ; le tiroir s'ouvre avec le bouton
+if (window.matchMedia('(max-width: 768px)').matches) {
+    document.getElementById('sidebar').classList.add('collapsed');
+}
+majBoutonPanneau();
+window.matchMedia('(max-width: 768px)').addEventListener('change', function (e) {
+    document.getElementById('sidebar').classList.toggle('collapsed', e.matches);
+    majBoutonPanneau();
+    setTimeout(function () { map.invalidateSize(); }, 350);
+});
+
+// Initialisation de la carte
+var map = L.map('map').setView([14.79, -16.93], 13);
+map.createPane('panePoints');
+map.getPane('panePoints').style.zIndex = 450;
+
+// AJOUT DE crossOrigin: true POUR PERMETTRE L'EXPORT
+var clair = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 20, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
+var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap' });
+var satellite = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 23, crossOrigin: true, attribution: 'Powered by Esri' });
+var topo_map = L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 23, crossOrigin: true, attribution: 'Powered by Esri' });
+var ocean = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 25, crossOrigin: true, attribution: 'Powered by Esri' });
+
+function switchTab(tabId, btn) {
+    if (tabId === 'garde') { activerGarde(); }
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    btn.classList.add('active');
+}
+
+function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* ===== COULEURS DES TYPES ===== */
+function getColor(type) {
+    return type == 'Hopital'         ? '#ef4444' :
+           type == 'Centre de santé' ? '#3b82f6' :
+           type == 'Poste de santé'  ? '#22c55e' :
+           type == 'Clinique'        ? '#a855f7' :
+           type == 'Pharmacie'       ? '#f97316' :
+                                       '#64748b';
+}
+
+var ICONES_TYPE = {
+    'Hopital': 'hospital',
+    'Centre de santé': 'house-medical',
+    'Poste de santé': 'kit-medical',
+    'Clinique': 'stethoscope',
+    'Pharmacie': 'pills'
+};
+
+function htmlPastille(type) {
+    return '<div class="pin-st" style="--c:' + getColor(type) + '"><svg class="svgi" aria-hidden="true"><use href="#ic-' + (ICONES_TYPE[type] || 'location-dot') + '"/></svg></div>';
+}
+
+function iconeStructure(type) {
+    return L.divIcon({ className: 'pin-wrap', html: htmlPastille(type), iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] });
+}
+
+function majZoomIcones() {
+    var z = map.getZoom(), c = map.getContainer().classList;
+    c.toggle('zoom-loin', z < 13);
+    c.toggle('zoom-moyen', z >= 13 && z < 15);
+}
+map.on('zoomend', majZoomIcones);
+majZoomIcones();
+
+function getColorNb(n) {
+    return n >= 8 ? '#2f6f9f' :
+           n >= 5 ? '#5b9bc7' :
+           n >= 3 ? '#93bfdc' :
+           n >= 1 ? '#c9e0ee' :
+                    '#eef2f6';
+}
+
+function style_quartier(feature) {
+    return {
+        fillColor: getColorNb(parseInt(feature.properties.nb_structures)),
+        weight: 1.2, opacity: 1, color: '#111111', fillOpacity: 0.55
+    };
+}
+
+var quartiers = L.featureGroup().addTo(map);
+var clusteringActif = true;
+var structures = L.markerClusterGroup({ maxClusterRadius: 40, spiderfyOnMaxZoom: true, showCoverageOnHover: false, zoomToBoundsOnClick: true, disableClusteringAtZoom: 17 }).addTo(map);
+
+var analyse = L.featureGroup().addTo(map);
+var gardeLayer = L.featureGroup();   // pharmacies de garde (affichée à l'ouverture de l'onglet Garde)
+var routeLayer = L.featureGroup().addTo(map);
+var positionUser = L.featureGroup().addTo(map);
+
+var dernierePosition = null;
+var destinationActive = null;
+var pointDepartActuel = null;
+
+function toggleClustering() {
+    var btn = document.getElementById('btn-clustering'); 
+    if (clusteringActif) {
+        map.removeLayer(structures);
+        structures = L.featureGroup().addTo(map);
+        afficherstructures();
+        if (btn) btn.innerHTML = '<svg class="svgi" aria-hidden="true"><use href="#ic-object-ungroup"/></svg> Activer le clustering';
+        clusteringActif = false;
+    } else {
+        map.removeLayer(structures);
+        structures = L.markerClusterGroup({
+            maxClusterRadius: 40,
+            disableClusteringAtZoom: 17,
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false,
+            zoomToBoundsOnClick: true
+        }).addTo(map);
+        afficherstructures();
+        if (btn) btn.innerHTML = '<svg class="svgi" aria-hidden="true"><use href="#ic-object-group"/></svg> Désactiver le clustering';
+        clusteringActif = true;
+    }
+}
+
+function filtres() {
+    return {
+        type: $('#type').val(),
+        commune: $('#commune').val(),
+        quartier: $('#quartier').val(),
+        milieu: $('#milieu').val(),
+        nom: $('#recherche_nom').val()
+    };
+}
+
+function afficherquartiers() {
+    var f = filtres();
+    var zone = (f.commune !== '*' || f.quartier !== '*');
+    $.getJSON('php/api_analyses.php', {
+        action: 'comptage', type: f.type, commune: f.commune, quartier: f.quartier, milieu: f.milieu
+    }, function (result) {
+        quartiers.clearLayers();
+        L.geoJSON(result, {
+            style: style_quartier,
+            onEachFeature: function (feature, layer) {
+                layer.on('mouseover', function () { layer.setStyle({ weight: 2.5, color: '#000000', fillOpacity: 0.75 }); layer.bringToFront(); });
+                layer.on('mouseout', function () { layer.setStyle(style_quartier(feature)); });
+            }
+        }).addTo(quartiers).bindPopup(function (layer) {
+            return '<b>Quartier : ' + esc(layer.feature.properties.quartier) + '</b><br>' +
+                   'Commune : ' + esc(layer.feature.properties.commune) + '<br>' +
+                   'Milieu : ' + esc(layer.feature.properties.milieu) + '<br>' +
+                   'Structures : ' + esc(layer.feature.properties.nb_structures);
+        });
+        if (quartiers.getLayers().length && (zone || f.type === '*')) {
+            map.invalidateSize();
+            map.fitBounds(quartiers.getBounds(), { padding: [20, 20], animate: false });
+        }
+    }).fail(function (xhr) { console.error('api_analyses.php :', xhr.status, xhr.responseText); });
+}
+
+function boutonSignaler(p) {
+    var nomSecurise = encodeURIComponent(p.nom);
+    var typeSecurise = encodeURIComponent(p.type);
+    return '<button class="btn-signal" data-id="' + esc(p.id) + '" data-nom="' + nomSecurise + '" data-type="' + typeSecurise + '" onclick="ouvrirSignalement(this)">' +
+           '<svg class="svgi" aria-hidden="true"><use href="#ic-triangle-exclamation"/></svg> Signaler un problème</button>';
+}
+
+function afficherstructures() {
+    var f = filtres();
+    var zone = (f.commune !== '*' || f.quartier !== '*');
+    $.getJSON('php/api_structures.php', f, function (result) {
+        structures.clearLayers();
+        var geoJsonLayer = L.geoJSON(result, {
+            pointToLayer: function (feature, latlng) {
+                var marker = L.marker(latlng, { icon: iconeStructure(feature.properties.type) });
+                
+                marker.on('click', function(e) {
+                    if (modeSelectionStructure) {
+                        L.DomEvent.stopPropagation(e);
+                        choisirStructure(marker.feature.properties);
+                    }
+                });
+                
+                return marker;
+            }
+        }).bindPopup(function (layer) {
+            var p = layer.feature.properties;
+            var ll = layer.getLatLng();
+            return '<b>' + esc(p.nom) + '</b><br>' +
+                   '<span style="color:var(--muted); font-size:0.85rem;">' + esc(p.type) + '</span><br>' +
+                   'Commune : ' + esc(p.commune) + '<br>' +
+                   'Quartier : ' + esc(p.quartier) + '<br>' +
+                   'Milieu : ' + esc(p.type_milieu) + '<br>' +
+                   'Latitude : ' + ll.lat.toFixed(6) + '<br>' +
+                   'Longitude : ' + ll.lng.toFixed(6) + '<br>' +
+                   '<button class="btn-itin" onclick="itineraire(' + ll.lat + ',' + ll.lng + ')"><svg class="svgi" aria-hidden="true"><use href="#ic-diamond-turn-right"/></svg> Itinéraire</button>' +
+                   boutonSignaler(p);
+        });
+        structures.addLayer(geoJsonLayer);
+        if (ouvrirApres) {
+            var cible = ouvrirApres; ouvrirApres = null;
+            geoJsonLayer.eachLayer(function (l) {
+                if (l.feature && l.feature.properties.id == cible) {
+                    setTimeout(function () {
+                        if (clusteringActif && structures.zoomToShowLayer) { structures.zoomToShowLayer(l, function () { l.openPopup(); }); }
+                        else { l.openPopup(); }
+                    }, 400);
+                }
+            });
+        }
+        var n = result.features.length;
+        $('#compteur').html('<svg class="svgi" aria-hidden="true"><use href="#ic-map-pin"/></svg> ' + n + ' structure(s)');
+        remplirDestinations(result.features);
+        if (n > 0 && !zone && (f.type !== '*' || f.nom !== '')) {
+            map.fitBounds(structures.getBounds(), { maxZoom: 16, padding: [30, 30] });
+        }
+    }).fail(function (xhr) {
+        $('#compteur').text('Erreur de chargement (' + xhr.status + ')');
+    });
+}
+
+function appliquer() { afficherquartiers(); afficherstructures(); }
+
+let searchTimeout;
+$('#recherche_nom').on('input', function() {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(function() { afficherstructures(); }, 400);
+});
+
+function remplir(id, valeurs, libelle) {
+    var s = $('#' + id).empty();
+    s.append('<option value="*">' + libelle + '</option>');
+    valeurs.forEach(function (v) { s.append($('<option>').val(v).text(v)); });
+}
+
+function chargerFiltres(commune, suite) {
+    $.getJSON('php/api_filtres.php', { commune: commune || '*' }, function (d) {
+        remplir('quartier', d.quartiers, 'Tous les quartiers');
+        if (!commune) {
+            remplir('type', d.types, 'Tous les types');
+            remplir('commune', d.communes, 'Toutes les communes');
+            remplir('milieu', d.milieux, 'Tous les milieux');
+            
+            $('#kpi-quartiers').text(d.quartiers.length);
+            $('#kpi-communes').text(d.communes.length);
+            
+            $.getJSON('php/api_structures.php', {}, function(res) {
+                $('#kpi-structures').text(res.features.length);
+                tousStructures = res.features;
+            });
+        }
+        if (suite) { suite(); }
+    }).fail(function (xhr) { console.error('api_filtres.php :', xhr.status, xhr.responseText); $('#kpi-structures, #kpi-quartiers, #kpi-communes').text('—'); });
+}
+
+function changerCommune(commune) { chargerFiltres(commune, appliquer); }
+
+function reinitialiser() {
+    effacerAnalyse();
+    fermerTableau();
+    $('#recherche_nom').val('');
+    fermerSuggestions();
+    $('#resultat-quartier').hide();
+    chargerFiltres(undefined, appliquer);
+}
+
+/* ===== LÉGENDE SUR LA CARTE (VERTICALE) ===== */
+var legendeVisible = false;
+var legendeControl = null;
+
+function creerLegende() {
+    var div = L.DomUtil.create('div', 'legende');
+    var types = [
+        { id: 'Hopital', nom: 'Hôpital' },
+        { id: 'Centre de santé', nom: 'Centre' },
+        { id: 'Poste de santé', nom: 'Poste' },
+        { id: 'Clinique', nom: 'Clinique' },
+        { id: 'Pharmacie', nom: 'Pharmacie' }
+    ];
+
+    var html = '<div class="legende-titre">Structures sanitaires</div>';
+    html += '<div class="legende-ligne">';
+    types.forEach(function (t) {
+        html += `<div class="legende-item">
+                    ${htmlPastille(t.id)} ${t.nom}
+                 </div>`;
+    });
+    html += '</div>';
+
+    html += '<div class="legende-titre" style="margin-top:4px;">Structures par quartier</div>';
+    html += '<div class="legende-densite">';
+    [[0, '0'], [1, '1-2'], [3, '3-4'], [5, '5-7'], [8, '8+']].forEach(function (c) {
+        html += '<div><span style="background:' + getColorNb(c[0]) + ';"></span>' + c[1] + '</div>';
+    });
+    html += '</div>';
+    html += '<div class="legende-item" style="margin-top:2px;"><span style="display:inline-block;width:24px;height:0;border-top:2px solid #111;"></span> Limite de quartier</div>';
+    div.innerHTML = html;
+    return div;
+}
+
+function toggleLegende() {
+    if (legendeVisible) {
+        if (legendeControl) map.removeControl(legendeControl);
+        legendeVisible = false;
+    } else {
+        legendeControl = L.control({ position: 'bottomright' });
+        legendeControl.onAdd = function () { return creerLegende(); };
+        legendeControl.addTo(map);
+        legendeVisible = true;
+    }
+}
+
+/* Bouton Nord */
+var nord = L.control({ position: 'topright' });
+nord.onAdd = function () {
+    var div = L.DomUtil.create('div', 'fleche-nord');
+    div.style.cssText = "background: white; border-radius: 10px; box-shadow: 0 4px 14px rgba(15,23,42,.10); padding: 5px 10px; text-align: center; font-weight: bold; font-size: 16px; line-height: 16px; color: #061d28; border: 1px solid #cbd5e1;";
+    div.innerHTML = '&#9650;<br>N';
+    return div;
+};
+nord.addTo(map);
+
+L.control.scale({ position: 'bottomleft', maxWidth: 140, metric: true, imperial: false }).addTo(map);
+
+function localiser() {
+    $('#resultats-analyse').text('Recherche de votre position...');
+    map.locate({ setView: true, maxZoom: 16 });
+}
+
+map.on('locationfound', function (e) {
+    dernierePosition = e.latlng;
+    pointDepartActuel = { lat: e.latlng.lat, lng: e.latlng.lng };
+    positionUser.clearLayers();
+    L.marker(e.latlng).addTo(positionUser).bindPopup('Vous êtes ici').openPopup();
+    L.circle(e.latlng, { radius: e.accuracy, color: '#059669', fillColor: '#059669', fillOpacity: 0.15 }).addTo(positionUser);
+    $('#resultats-analyse').text('Position trouvée.');
+});
+map.on('locationerror', function () {
+    $('#resultats-analyse').text('Position impossible à obtenir.');
+});
+
+var baseMaps = [{ groupName: 'Fonds de carte', expanded: true, layers: { 'Clair': clair, 'OSM': osm, 'Satellite': satellite, 'Topo': topo_map } }];
+var overlayMaps = [{ groupName: 'Couches', expanded: true, layers: { 'Quartiers': quartiers, 'Structures sanitaires': structures, 'Pharmacies de garde': gardeLayer } }];
+var options = { container_width: '250px', container_maxHeight: '350px', group_togglers: { show: true, labelAll: 'Tout', labelNone: 'Aucun' }, collapsed: true };
+
+try { L.Control.styledLayerControl(baseMaps, overlayMaps, options).addTo(map); }
+catch (e) { L.control.layers({ 'Clair': clair, 'OSM': osm, 'Satellite': satellite, 'Topo': topo_map }, { 'Quartiers': quartiers, 'Structures sanitaires': structures, 'Pharmacies de garde': gardeLayer }, { collapsed: true }).addTo(map); }
+
+if (L.control.measure) {
+    L.control.measure({
+        position: 'topleft', primaryLengthUnit: 'meters', secondaryLengthUnit: 'kilometers',
+        primaryAreaUnit: 'sqmeters', secondaryAreaUnit: 'hectares', decPoint: ',', thousandsSep: ' '
+    }).addTo(map);
+    map.on('measurestart', function () { map.doubleClickZoom.disable(); map.closePopup(); });
+    map.on('measurefinish', function () { setTimeout(function () { map.doubleClickZoom.enable(); }, 500); });
+}
+
+var ClusteringControl = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd: function () {
+        var container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+        var link = L.DomUtil.create('a', '', container);
+        link.href = '#';
+        link.title = 'Désactiver le clustering';
+        link.innerHTML = '<svg class="svgi" aria-hidden="true" style="font-size: 14px; color: #333; margin-top: 8px;"><use href="#ic-object-group"/></svg>';
+        link.style.width = '30px';
+        link.style.height = '30px';
+        link.style.display = 'block';
+        link.style.textAlign = 'center';
+        
+        L.DomEvent.on(link, 'click', function(e) {
+            L.DomEvent.stopPropagation(e);
+            L.DomEvent.preventDefault(e);
+            toggleClustering(); 
+            if (clusteringActif) {
+                link.title = 'Désactiver le clustering';
+                link.innerHTML = '<svg class="svgi" aria-hidden="true" style="font-size: 14px; color: #333; margin-top: 8px;"><use href="#ic-object-group"/></svg>';
+            } else {
+                link.title = 'Activer le clustering';
+                link.innerHTML = '<svg class="svgi" aria-hidden="true" style="font-size: 14px; color: #333; margin-top: 8px;"><use href="#ic-object-ungroup"/></svg>';
+            }
+        });
+        return container;
+    }
+});
+map.addControl(new ClusteringControl());
+
+function styleStructureAnalyse(feature, latlng) {
+    return L.marker(latlng, { icon: iconeStructure(feature.properties.type) });
+}
+
+function popupAnalyse(layer) {
+    var p = layer.feature.properties;
+    var ll = layer.getLatLng();
+    return '<b>' + esc(p.nom) + '</b><br>' +
+           esc(p.type) + '<br>' +
+           'Commune : ' + esc(p.commune) + '<br>' +
+           'Quartier : ' + esc(p.quartier) + '<br>' +
+           'Latitude : ' + ll.lat.toFixed(6) + '<br>' +
+           'Longitude : ' + ll.lng.toFixed(6) + '<br>' +
+           (p.distance_m ? 'Distance : ' + esc(p.distance_m) + ' m<br>' : '') +
+           '<button class="btn-itin" onclick="itineraire(' + ll.lat + ',' + ll.lng + ')">Itinéraire</button>' +
+           boutonSignaler(p);
+}
+
+function listeResultats(titre, features) {
+    var html = '<div style="font-weight:800; color:var(--ink); margin-bottom:8px;">' + esc(titre) + '</div>';
+    features.forEach(function (f) {
+        var p = f.properties;
+        html += '<div style="padding: 4px 0; border-bottom: 1px solid var(--border);">- ' + esc(p.nom) + ' <span style="color:var(--muted); font-size:0.8rem;">(' + esc(p.type) + ')</span>' + (p.distance_m ? ' : <b>' + esc(p.distance_m) + ' m</b>' : '') + '</div>';
+    });
+    return html;
+}
+
+function quartiersSansStructure() {
+    var type = $('#type').val();
+    $.getJSON('php/api_analyses.php', { action: 'sans_structure', type: type }, function (r) {
+        analyse.clearLayers();
+        L.geoJSON(r, { style: { color: '#c0392b', weight: 2, fillColor: '#c0392b', fillOpacity: 0.3 } })
+        .addTo(analyse).bindPopup(function (layer) {
+            return 'Quartier sans ' + (type === '*' ? 'structure' : esc(type)) + ' : ' + esc(layer.feature.properties.quartier);
+        });
+        var noms = r.features.map(function (f) { return esc(f.properties.quartier); });
+        
+        $('#resultats-analyse').html('<div style="font-weight:800; color:#c0392b; margin-bottom:8px;">' + noms.length + ' quartier(s) sans ' + (type === '*' ? 'structure' : esc(type)) + '</div>' + noms.join(', '));
+        
+        if (noms.length) { map.fitBounds(analyse.getBounds(), { padding: [20, 20] }); }
+    });
+}
+
+function nombreDansQuartier() {
+    var q = $('#quartier').val();
+    var affichage = $('#resultat-quartier');
+    
+    if (q === '*') {
+        affichage.show().html("⚠️ Veuillez d'abord sélectionner un quartier dans les filtres.");
+        
+        var btnFiltres = document.querySelector('.tab-btn[onclick*="filtres"]');
+        if (btnFiltres) {
+            switchTab('filtres', btnFiltres);
+        }
+        
+        var selectQuartier = document.getElementById('quartier');
+        selectQuartier.style.borderColor = 'var(--red)';
+        selectQuartier.style.boxShadow = '0 0 0 3px rgba(192, 57, 43, 0.2)';
+        selectQuartier.focus();
+        
+        setTimeout(function() {
+            selectQuartier.style.borderColor = 'var(--border)';
+            selectQuartier.style.boxShadow = 'none';
+        }, 3000);
+        
+        return;
+    }
+    
+    $.getJSON('php/api_structures.php', { quartier: q, type: $('#type').val() }, function (result) {
+        var n = result.features.length;
+        affichage.show().html(`Il y a <b>${n}</b> structure(s) dans le quartier <b>${esc(q)}</b>.`);
+        if (n > 0) {
+            var tempLayer = L.geoJSON(result);
+            map.fitBounds(tempLayer.getBounds(), { padding: [30, 30] });
+        }
+    }).fail(function () { 
+        affichage.show().html("Erreur lors du calcul."); 
+    });
+}
+function fermerTableau() { $('#overlay-tableau').hide(); }
+
+function tableauParType() {
+    var qFiltre = $('#quartier').val();
+    $.getJSON('php/api_analyses.php', { action: 'par_type', quartier: qFiltre }, function (rows) {
+        var types = [], data = {};
+        rows.forEach(function (r) {
+            if (types.indexOf(r.type) === -1) { types.push(r.type); }
+            data[r.quartier] = data[r.quartier] || {};
+            data[r.quartier][r.type] = parseInt(r.nb, 10);
+        });
+        types.sort();
+        var totalCol = {}, totalGen = 0;
+        types.forEach(function (t) { totalCol[t] = 0; });
+        var titre = (qFiltre === '*') ? 'Tous les quartiers' : 'Quartier : ' + esc(qFiltre);
+        $('#titre-tableau').text('Statistiques (' + titre + ')');
+        var html = '<table class="tab-stats"><tr><th>Quartier</th>';
+        types.forEach(function (t) { html += '<th>' + esc(t) + '</th>'; });
+        html += '<th>Total</th></tr>';
+        Object.keys(data).sort().forEach(function (q) {
+            var tot = 0;
+            html += '<tr><td>' + esc(q) + '</td>';
+            types.forEach(function (t) {
+                var n = data[q][t] || 0;
+                tot += n; totalCol[t] += n;
+                html += '<td>' + (n || '-') + '</td>';
+            });
+            totalGen += tot;
+            html += '<td><b>' + tot + '</b></td></tr>';
+        });
+        html += '<tr style="background:var(--bg); font-weight:800;"><td>Total</td>';
+        types.forEach(function (t) { html += '<td>' + totalCol[t] + '</td>'; });
+        html += '<td>' + totalGen + '</td></tr></table>';
+        $('#contenu-tableau').html(html);
+        $('#overlay-tableau').css('display', 'flex');
+    });
+}
+
+function activerRayon() {
+    $('#resultats-analyse').text('Cliquez sur la carte pour choisir le centre de recherche...');
+    map.getContainer().style.cursor = 'crosshair';
+    map.closePopup();
+
+    var container = map.getContainer();
+
+    var handler = function (e) {
+        if (e.target.closest('.leaflet-control')) return;
+
+        var rect = container.getBoundingClientRect();
+        var point = L.point(e.clientX - rect.left, e.clientY - rect.top);
+        var latlng = map.containerPointToLatLng(point);
+
+        container.style.cursor = '';
+        container.removeEventListener('click', handler, true);
+
+        chercherRayon(latlng.lat, latlng.lng);
+    };
+
+    container.addEventListener('click', handler, true);
+}
+
+function chercherRayon(lat, lng) {
+    var rayon = parseInt($('#rayon').val()) || 500;
+    $.getJSON('php/api_analyses.php', { action: 'rayon', lat: lat, lng: lng, rayon: rayon }, function (r) {
+        analyse.clearLayers();
+        L.circle([lat, lng], { radius: rayon, color: '#059669', weight: 2, fillColor: '#059669', fillOpacity: 0.1 }).addTo(analyse);
+        L.marker([lat, lng]).addTo(analyse);
+        L.geoJSON(r, { pointToLayer: styleStructureAnalyse }).addTo(analyse).bindPopup(popupAnalyse);
+        $('#resultats-analyse').html(listeResultats(r.features.length + ' structure(s) dans ' + rayon + ' m', r.features));
+        map.fitBounds(L.circle([lat, lng], { radius: rayon }).getBounds(), { padding: [20, 20] });
+    });
+}
+
+function chercherProches(lat, lng) {
+    $.getJSON('php/api_analyses.php', { action: 'proches', lat: lat, lng: lng, type: $('#type').val(), limite: 5 }, function (r) {
+        analyse.clearLayers();
+        routeLayer.clearLayers();
+        var startIcon = L.divIcon({
+            className: 'custom-marker',
+            html: '<svg class="svgi" aria-hidden="true" style="color: #059669; font-size: 26px; text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;"><use href="#ic-street-view"/></svg>',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+        });
+        L.marker([lat, lng], { icon: startIcon }).addTo(analyse).bindPopup('<b>Point de départ</b>').openPopup();
+        var maxDist = 0;
+        r.features.forEach(function(f) {
+            var d = parseFloat(f.properties.distance_m);
+            if (d > maxDist) maxDist = d;
+        });
+        if (maxDist > 0) {
+            L.circle([lat, lng], {
+                radius: maxDist + 100, color: '#fbbf24', weight: 2, dashArray: '5, 5', fillColor: '#fbbf24', fillOpacity: 0.05
+            }).addTo(analyse);
+        }
+        L.geoJSON(r, {
+            pointToLayer: function(feature, latlng) {
+                return L.circleMarker(latlng, {
+                    pane: 'panePoints', radius: 10, color: '#fbbf24', weight: 3, fillColor: getColor(feature.properties.type), fillOpacity: 1, className: 'point-visible'
+                });
+            }
+        }).addTo(analyse).bindPopup(popupAnalyse).bringToFront();
+
+        $('#resultats-analyse').html('<svg class="svgi spin" aria-hidden="true"><use href="#ic-spinner"/></svg> Calcul des trajets...');
+        map.fitBounds(analyse.getBounds(), { padding: [30, 30] });
+
+        var appels = r.features.map(function (f) {
+            var c = f.geometry.coordinates;
+            var url = 'https://router.project-osrm.org/route/v1/driving/' + lng + ',' + lat + ';' + c[0] + ',' + c[1] + '?overview=full&geometries=geojson';
+            return $.getJSON(url).then(
+                function (res) { return { f: f, route: (res.routes && res.routes[0]) || null }; },
+                function ()    { return { f: f, route: null }; }
+            );
+        });
+
+        if (!appels.length) { $('#resultats-analyse').text('Aucune structure trouvée.'); return; }
+
+        $.when.apply($, appels).then(function () {
+            var liste = Array.prototype.slice.call(arguments);
+            liste.sort(function (a, b) {
+                var da = a.route ? a.route.duration : Infinity;
+                var db = b.route ? b.route.duration : Infinity;
+                return da - db;
+            });
+            var html = '<div style="font-weight:800; color:var(--ink); margin-bottom:8px;">Les 5 plus proches de vous</div>';
+            liste.forEach(function (x) {
+                var p = x.f.properties;
+                html += '<div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);">';
+                html += '<b>' + esc(p.nom) + '</b><br>';
+                html += '<span style="color:var(--muted); font-size:0.8rem;">' + esc(p.distance_m) + ' m (vol d\'oiseau)</span><br>';
+                if (x.route) {
+                    var km  = (x.route.distance / 1000).toFixed(2).replace('.', ',');
+                    html += '<span style="color:#059669; font-weight:700; font-size:0.85rem;">' + km + ' km par la route</span>';
+                    
+                    L.geoJSON(x.route.geometry, { 
+                        style: { color: getColor(p.type), weight: 4, opacity: 0.8 } 
+                    }).bindPopup('<b>' + esc(p.nom) + '</b><br>Distance par la route : <b>' + km + ' km</b>').addTo(routeLayer);
+                }
+                html += '</div>';
+            });
+            $('#resultats-analyse').html(html);
+            map.fitBounds(L.featureGroup([analyse, routeLayer]).getBounds(), { padding: [30, 30] });
+        });
+    });
+}
+
+function prochesDeMoi() {
+    if (dernierePosition) {
+        chercherProches(dernierePosition.lat, dernierePosition.lng);
+    } else {
+        $('#resultats-analyse').text('Position GPS indisponible. Cliquez sur la carte pour choisir un point de départ...');
+        map.getContainer().style.cursor = 'crosshair';
+        map.closePopup();
+
+        var container = map.getContainer();
+
+        var handler = function (e) {
+            if (e.target.closest('.leaflet-control')) return;
+
+            var rect = container.getBoundingClientRect();
+            var point = L.point(e.clientX - rect.left, e.clientY - rect.top);
+            var latlng = map.containerPointToLatLng(point);
+
+            container.style.cursor = '';
+            container.removeEventListener('click', handler, true);
+
+            chercherProches(latlng.lat, latlng.lng);
+        };
+
+        container.addEventListener('click', handler, true);
+    }
+}
+
+function remplirDestinations(features) {
+    var s = $('#destination').empty().append('<option value="">Sélectionner une structure...</option>');
+    features.slice().sort(function (a, b) {
+        return String(a.properties.nom).localeCompare(String(b.properties.nom));
+    }).forEach(function (f) {
+        var c = f.geometry.coordinates;
+        s.append($('<option>').val(c[1] + ',' + c[0]).text(f.properties.nom + ' (' + f.properties.type + ')'));
+    });
+}
+
+function destinationChoisie() {
+    var v = $('#destination').val();
+    if (!v) return null;
+    var p = v.split(',');
+    return { lat: parseFloat(p[0]), lng: parseFloat(p[1]) };
+}
+
+function voirDestination() {
+    var v = $('#destination').val();
+    if (!v) { return; }
+    var p = v.split(',');
+    map.setView([parseFloat(p[0]), parseFloat(p[1])], 17);
+}
+
+function itineraireListe() {
+    var d = destinationChoisie();
+    if (d) { itineraire(d.lat, d.lng); }
+    else { $('#resultats').text("Veuillez sélectionner une structure dans la liste."); }
+}
+
+function ouvrirGoogleMaps(latDest, lngDest) {
+    var depart = pointDepartActuel || dernierePosition;
+    var url = 'https://www.google.com/maps/dir/?api=1';
+    if (depart) { url += '&origin=' + depart.lat + ',' + depart.lng; }
+    url += '&destination=' + latDest + ',' + lngDest + '&travelmode=driving';
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function googleMapsListe() {
+    var d = destinationChoisie();
+    if (!d && destinationActive) { d = destinationActive; }
+    if (d) { ouvrirGoogleMaps(d.lat, d.lng); }
+    else { $('#resultats').text("Veuillez sélectionner une structure au préalable."); }
+}
+
+function effacerAnalyse() {
+    analyse.clearLayers();
+    routeLayer.clearLayers();
+    destinationActive = null;
+    pointDepartActuel = null;
+    $('#resultats').text('Système prêt.');
+    $('#resultats-analyse').text('Aucune analyse en cours.');
+}
+
+function itineraire(latDest, lngDest) {
+    map.closePopup();
+    destinationActive = { lat: latDest, lng: lngDest };
+    if (dernierePosition) {
+        pointDepartActuel = { lat: dernierePosition.lat, lng: dernierePosition.lng };
+        calculerItineraire(pointDepartActuel.lat, pointDepartActuel.lng, latDest, lngDest);
+    } else {
+        $('#resultats').text('Cliquez sur la carte pour définir votre point de départ.');
+        map.getContainer().style.cursor = 'crosshair';
+
+        var container = map.getContainer();
+
+        var handler = function (e) {
+            if (e.target.closest('.leaflet-control')) return;
+
+            var rect = container.getBoundingClientRect();
+            var point = L.point(e.clientX - rect.left, e.clientY - rect.top);
+            var latlng = map.containerPointToLatLng(point);
+
+            container.style.cursor = '';
+            container.removeEventListener('click', handler, true);
+
+            pointDepartActuel = { lat: latlng.lat, lng: latlng.lng };
+            calculerItineraire(latlng.lat, latlng.lng, latDest, lngDest);
+        };
+
+        container.addEventListener('click', handler, true);
+    }
+}
+
+map.on('click', function(e) {
+    if (destinationActive) {
+        pointDepartActuel = { lat: e.latlng.lat, lng: e.latlng.lng };
+        calculerItineraire(e.latlng.lat, e.latlng.lng, destinationActive.lat, destinationActive.lng);
+    }
+});
+
+function calculerItineraire(lat1, lng1, lat2, lng2) {
+    var url = 'https://router.project-osrm.org/route/v1/driving/' + lng1 + ',' + lat1 + ';' + lng2 + ',' + lat2 + '?overview=full&geometries=geojson';
+    $('#resultats').html('<svg class="svgi spin" aria-hidden="true"><use href="#ic-spinner"/></svg> Calcul de l\'itinéraire...');
+    $.getJSON(url, function (r) {
+        if (!r.routes || !r.routes.length) { $('#resultats').text('Aucun itinéraire trouvé.'); return; }
+        var route = r.routes[0];
+        routeLayer.clearLayers();
+        
+        var km  = (route.distance / 1000).toFixed(2).replace('.', ',');
+        
+        L.geoJSON(route.geometry, { 
+            style: { color: '#059669', weight: 6, opacity: 0.9 } 
+        }).bindPopup('<b>Itinéraire</b><br>Distance : <b>' + km + ' km</b>').addTo(routeLayer);
+        
+        L.marker([lat1, lng1]).addTo(routeLayer).bindPopup('Départ');
+        L.marker([lat2, lng2]).addTo(routeLayer).bindPopup('Arrivée');
+        
+        $('#resultats').html('<div style="color:#059669; font-weight:800; font-size:1rem; margin-bottom:5px;">Itinéraire calculé</div>Distance : <b>' + km + ' km</b>');
+        map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+    }).fail(function () { $('#resultats').text("Impossible de calculer l'itinéraire."); });
+}
+
+// ===== EXPORTATION CORRIGÉE =====
+function preparerImpression() {
+    document.getElementById('modalExport').style.display = 'flex';
+}
+
+function fermerExport() {
+    document.getElementById('modalExport').style.display = 'none';
+}
+
+// Corrige le décalage des polygones Leaflet (transform -> left/top)
+function aplatirSVG() {
+    var sauvegarde = [];
+    document.querySelectorAll('#map .leaflet-pane > svg').forEach(function (svg) {
+        var m = (svg.style.transform || '').match(/translate(?:3d)?\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/);
+        if (!m) return;
+        sauvegarde.push({ el: svg, t: svg.style.transform, l: svg.style.left, tp: svg.style.top });
+        svg.style.transform = 'none';
+        svg.style.left = m[1] + 'px';
+        svg.style.top = m[2] + 'px';
+    });
+    return function restaurer() {
+        sauvegarde.forEach(function (s) { s.el.style.transform = s.t; s.el.style.left = s.l; s.el.style.top = s.tp; });
+    };
+}
+
+/* ===== EXPORT : PAGE A4 PAYSAGE COMPLÈTE (titre, carte, nord, échelle, légende, source, auteur) ===== */
+function chargerImage(src) {
+    return new Promise(function (res) {
+        var i = new Image();
+        i.onload = function () { res(i); };
+        i.onerror = function () { res(null); };
+        i.src = src;
+    });
+}
+
+function rectArrondi(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+}
+
+function carteBlanche(ctx, x, y, w, h, r, ombre) {
+    ctx.save();
+    if (ombre) { ctx.shadowColor = 'rgba(15,23,42,.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4; }
+    rectArrondi(ctx, x, y, w, h, r);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+    rectArrondi(ctx, x, y, w, h, r);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+// Écrit un texte sur plusieurs lignes ; renvoie l'ordonnée de la ligne suivante
+function texteLignes(ctx, txt, x, y, maxW, lh) {
+    var mots = String(txt).split(/\s+/), ligne = '';
+    mots.forEach(function (m) {
+        var essai = ligne ? ligne + ' ' + m : m;
+        if (ctx.measureText(essai).width > maxW && ligne) { ctx.fillText(ligne, x, y); y += lh; ligne = m; }
+        else { ligne = essai; }
+    });
+    if (ligne) { ctx.fillText(ligne, x, y); y += lh; }
+    return y;
+}
+
+function flecheNord(ctx, x, y) {
+    var w = 104, h = 136;
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    carteBlanche(ctx, x, y, w, h, 14, true);
+    ctx.globalAlpha = 1;
+    var cx = x + w / 2, haut = y + 18, bas = y + 90, demi = 24;
+    ctx.beginPath(); ctx.moveTo(cx, haut); ctx.lineTo(cx - demi, bas); ctx.lineTo(cx, bas - 16); ctx.closePath();
+    ctx.fillStyle = '#0f172a'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, haut); ctx.lineTo(cx + demi, bas); ctx.lineTo(cx, bas - 16); ctx.closePath();
+    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#0f172a'; ctx.font = '800 34px Outfit, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('N', cx, y + 126);
+    ctx.restore();
+}
+
+function barreEchelle(ctx, x, y, mppPage) {
+    var choix = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000], d = choix[0];
+    choix.forEach(function (c) { if (c / mppPage <= 440) { d = c; } });
+    var px = d / mppPage, bw = px + 70, bh = 92;
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    carteBlanche(ctx, x, y, bw, bh, 14, true);
+    ctx.globalAlpha = 1;
+    var bx = x + 35, by = y + 44, moitie = px / 2, ep = 16;
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(bx, by, moitie, ep);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + moitie, by, moitie, ep);
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.strokeRect(bx, by, px, ep);
+    ctx.fillStyle = '#0f172a'; ctx.font = '700 20px Inter, sans-serif'; ctx.textAlign = 'center';
+    function lib(m) { return m >= 1000 ? (m / 1000).toString().replace('.', ',') + ' km' : m + ' m'; }
+    ctx.fillText('0', bx, by - 10);
+    ctx.fillText(lib(d / 2), bx + moitie, by - 10);
+    ctx.fillText(lib(d), bx + px, by - 10);
+    ctx.font = '600 18px Inter, sans-serif'; ctx.fillStyle = '#475569';
+    ctx.fillText('Échelle graphique', x + bw / 2, y + bh - 8);
+    ctx.restore();
+}
+
+async function composerPage(carteCanvas, o) {
+    var W = 2339, H = 1654, M = 48, GAP = 28;
+    var page = document.createElement('canvas');
+    page.width = W; page.height = H;
+    var ctx = page.getContext('2d');
+    ctx.textBaseline = 'alphabetic';
+
+    // Fond
+    ctx.fillStyle = '#eef2f6'; ctx.fillRect(0, 0, W, H);
+
+    // En-tête
+    var g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, '#03141e'); g.addColorStop(0.6, '#061d28'); g.addColorStop(1, '#0b4a5d');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 176);
+    var g2 = ctx.createLinearGradient(0, 0, W, 0);
+    g2.addColorStop(0, '#059669'); g2.addColorStop(0.5, '#34d399'); g2.addColorStop(1, '#fbbf24');
+    ctx.fillStyle = g2; ctx.fillRect(0, 170, W, 6);
+
+    var tx = M, logo = await chargerImage('images/logo.png');
+    if (logo) { ctx.drawImage(logo, M, 24, 124, 124); tx = M + 124 + 28; }
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+    var taille = 62;
+    ctx.font = '800 ' + taille + 'px Outfit, sans-serif';
+    while (ctx.measureText(o.titre).width > (W - tx - 560) && taille > 30) { taille -= 2; ctx.font = '800 ' + taille + 'px Outfit, sans-serif'; }
+    ctx.fillText(o.titre, tx, 92);
+    ctx.fillStyle = '#6ee7b7'; ctx.font = '600 28px Inter, sans-serif';
+    ctx.fillText('Géoportail sanitaire · Ville de Thiès, Sénégal', tx, 138);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = '700 30px Outfit, sans-serif';
+    ctx.fillText(o.dateTexte, W - M, 82);
+    ctx.fillStyle = '#a7c4cf'; ctx.font = '600 24px Inter, sans-serif';
+    ctx.fillText('Projet WebMapping · L3 Géomatique', W - M, 124);
+
+    // Géométrie de la page
+    var top = 204, bottom = H - M, bodyH = bottom - top, stripMin = 210;
+    var ratio = carteCanvas.width / carteCanvas.height;
+    var maxW = W - 2 * M - GAP - 540, maxH = bodyH - stripMin - GAP;
+    var fw = Math.min(maxW, maxH * ratio), fh = fw / ratio;
+    var stripY = top + fh + GAP, stripH = bottom - stripY;
+    var panelX = M + fw + GAP, panelW = W - M - panelX;
+
+    // Carte encadrée
+    ctx.save();
+    ctx.shadowColor = 'rgba(15,23,42,.25)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 5;
+    ctx.fillStyle = '#fff'; ctx.fillRect(M, top, fw, fh);
+    ctx.restore();
+    ctx.drawImage(carteCanvas, M, top, fw, fh);
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 5; ctx.strokeRect(M, top, fw, fh);
+
+    // Échelle (calculée sur la carte réellement capturée)
+    var k = fw / o.mapCssW;
+    var mppCss = 40075016.686 * Math.cos(o.lat * Math.PI / 180) / (256 * Math.pow(2, o.zoom));
+    var mppPage = mppCss / k;
+    flecheNord(ctx, M + fw - 104 - 22, top + 22);
+    barreEchelle(ctx, M + 22, top + fh - 92 - 22, mppPage);
+    var denom = Math.round((mppPage * (W / 297)) * 1000 / 500) * 500;
+
+    // Panneau de légende
+    carteBlanche(ctx, panelX, top, panelW, bodyH, 20, true);
+    var px = panelX + 38, py = top + 64;
+    ctx.textAlign = 'left'; ctx.fillStyle = '#061d28'; ctx.font = '800 38px Outfit, sans-serif';
+    ctx.fillText('LÉGENDE', px, py);
+    ctx.fillStyle = '#fbbf24'; ctx.fillRect(px, py + 14, 70, 6);
+
+    py += 74;
+    ctx.fillStyle = '#475569'; ctx.font = '800 22px Outfit, sans-serif';
+    ctx.fillText('STRUCTURES SANITAIRES', px, py);
+    py += 22;
+    [['Hopital', 'Hôpital'], ['Centre de santé', 'Centre de santé'], ['Poste de santé', 'Poste de santé'], ['Clinique', 'Clinique'], ['Pharmacie', 'Pharmacie']].forEach(function (t) {
+        py += 58;
+        ctx.beginPath(); ctx.arc(px + 20, py - 10, 18, 0, Math.PI * 2);
+        ctx.fillStyle = getColor(t[0]); ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(15,23,42,.35)'; ctx.beginPath(); ctx.arc(px + 20, py - 10, 20, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#0f172a'; ctx.font = '600 30px Inter, sans-serif';
+        ctx.fillText(t[1], px + 58, py);
+    });
+
+    py += 70;
+    ctx.fillStyle = '#475569'; ctx.font = '800 22px Outfit, sans-serif';
+    ctx.fillText('STRUCTURES PAR QUARTIER', px, py);
+    py += 18;
+    [[0, '0'], [1, '1 à 2'], [3, '3 à 4'], [5, '5 à 7'], [8, '8 et plus']].forEach(function (c) {
+        py += 52;
+        ctx.fillStyle = getColorNb(c[0]); ctx.fillRect(px, py - 30, 76, 36);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.strokeRect(px, py - 30, 76, 36);
+        ctx.fillStyle = '#0f172a'; ctx.font = '600 28px Inter, sans-serif';
+        ctx.fillText(c[1], px + 100, py);
+    });
+
+    py += 70;
+    ctx.fillStyle = '#475569'; ctx.font = '800 22px Outfit, sans-serif';
+    ctx.fillText('LIMITES', px, py);
+    py += 50;
+    ctx.strokeStyle = '#111111'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(px, py - 10); ctx.lineTo(px + 76, py - 10); ctx.stroke();
+    ctx.fillStyle = '#0f172a'; ctx.font = '600 28px Inter, sans-serif';
+    ctx.fillText('Limite de quartier', px + 100, py);
+    py += 64;
+    var gc = ctx.createLinearGradient(px, py - 38, px + 40, py + 2);
+    gc.addColorStop(0, '#0b4a5d'); gc.addColorStop(1, '#059669');
+    ctx.beginPath(); ctx.arc(px + 20, py - 14, 20, 0, Math.PI * 2); ctx.fillStyle = gc; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 20px Outfit, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('12', px + 20, py - 7); ctx.textAlign = 'left';
+    ctx.fillStyle = '#0f172a'; ctx.font = '600 24px Inter, sans-serif';
+    ctx.fillText('Regroupement de structures', px + 58, py - 4);
+
+    // Résumé en bas du panneau
+    var ry = top + bodyH - 150;
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px, ry - 34, panelW - 76, 2);
+    ctx.fillStyle = '#475569'; ctx.font = '800 22px Outfit, sans-serif';
+    ctx.fillText('STRUCTURES AFFICHÉES', px, ry);
+    ctx.fillStyle = '#059669'; ctx.font = '900 64px Outfit, sans-serif';
+    ctx.fillText(String(o.nb), px, ry + 66);
+
+    // Bandeau d'informations
+    carteBlanche(ctx, M, stripY, fw, stripH, 20, true);
+    var cw = fw / 3;
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+    [1, 2].forEach(function (i) { ctx.beginPath(); ctx.moveTo(M + cw * i, stripY + 24); ctx.lineTo(M + cw * i, stripY + stripH - 24); ctx.stroke(); });
+    function bloc(i, titre, lignes) {
+        var x = M + cw * i + 30, y = stripY + 52;
+        ctx.fillStyle = '#059669'; ctx.font = '800 22px Outfit, sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(titre, x, y);
+        ctx.fillStyle = '#0f172a'; ctx.font = '500 24px Inter, sans-serif';
+        y += 14;
+        lignes.forEach(function (l) { y = texteLignes(ctx, l, x, y + 26, cw - 60, 31); });
+    }
+    bloc(0, 'SOURCE DES DONNÉES', [o.source]);
+    bloc(1, 'RÉALISATION', ['Auteur : ' + (o.auteur || '—'), 'Projet WebMapping · L3 Géomatique']);
+    bloc(2, 'INFORMATIONS', ['Date : ' + o.dateTexte, 'Échelle : ≈ 1 : ' + denom.toLocaleString('fr-FR') + ' (A4 paysage)', 'Système : WGS 84 (EPSG:4326)']);
+
+    return page;
+}
+
+async function genererExport(format) {
+    var titre = document.getElementById('titreExport').value.trim() || 'Structures sanitaires de la ville de Thiès';
+    var auteur = document.getElementById('auteurExport').value.trim();
+    var source = document.getElementById('sourceExport').value.trim() || 'Structures sanitaires et quartiers de Thiès.';
+    var carte = document.getElementById('map');
+
+    document.getElementById('modalExport').style.display = 'none';
+    map.closePopup();
+
+    // La carte seule est capturée : les contrôles (légende, nord, zoom…) sont recréés dans la page
+    carte.classList.add('export-en-cours');
+    var restaurerSVG = aplatirSVG();
+    await new Promise(function (r) { setTimeout(r, 500); });
+
+    try {
+        if (document.fonts && document.fonts.load) {
+            await Promise.all([document.fonts.load('800 40px Outfit'), document.fonts.load('900 40px Outfit'), document.fonts.load('600 24px Inter')]);
+        }
+        var canvasCarte = await html2canvas(carte, { useCORS: true, allowTaint: false, scale: 2, backgroundColor: '#ffffff', logging: false });
+        var centre = map.getCenter();
+        var page = await composerPage(canvasCarte, {
+            titre: titre, auteur: auteur, source: source,
+            dateTexte: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
+            mapCssW: carte.clientWidth, lat: centre.lat, zoom: map.getZoom(),
+            nb: (($('#compteur').text().match(/\d+/) || ['0'])[0])
+        });
+
+        var nomFichier = titre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'carte_thies';
+
+        if (format === 'image') {
+            var lien = document.createElement('a');
+            lien.download = nomFichier + '.png';
+            lien.href = page.toDataURL('image/png');
+            lien.click();
+        } else {
+            var jsPDF = window.jspdf.jsPDF;
+            var pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            pdf.addImage(page.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 297, 210);
+            pdf.save(nomFichier + '.pdf');
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Une erreur est survenue lors de l'exportation.");
+    } finally {
+        restaurerSVG();
+        carte.classList.remove('export-en-cours');
+    }
+}
+
+/* ===== SIGNALEMENT ===== */
+var modeSelectionStructure = false;
+var donneesFormulaireTemporaire = {};
+
+function activerSelectionStructure() {
+    donneesFormulaireTemporaire = {
+        motif: document.getElementById('signalMotif').value,
+        message: document.getElementById('signalMessage').value,
+        contact: document.getElementById('signalContact').value
+    };
+    
+    fermerSignalement();
+    modeSelectionStructure = true;
+    map.getContainer().style.cursor = 'crosshair';
+    map.closePopup();
+}
+
+function desactiverSelectionStructure() {
+    modeSelectionStructure = false;
+    map.getContainer().style.cursor = '';
+}
+
+function choisirStructure(p) {
+    var id = p.id;
+    var nom = p.nom;
+    var type = p.type;
+    
+    document.getElementById('signalId').value = id;
+    document.getElementById('signalNom').textContent = nom;
+    document.getElementById('signalNom').style.color = 'var(--teal)';
+    document.getElementById('signalType').textContent = type;
+    
+    if (donneesFormulaireTemporaire.motif) document.getElementById('signalMotif').value = donneesFormulaireTemporaire.motif;
+    if (donneesFormulaireTemporaire.message) document.getElementById('signalMessage').value = donneesFormulaireTemporaire.message;
+    if (donneesFormulaireTemporaire.contact) document.getElementById('signalContact').value = donneesFormulaireTemporaire.contact;
+    
+    document.getElementById('signalMsg').className = '';
+    document.getElementById('signalMsg').textContent = '';
+    document.getElementById('charsCount').textContent = document.getElementById('signalMessage').value.length;
+    document.getElementById('signalEnvoyer').disabled = false;
+    
+    document.getElementById('btnChoisirStructure').style.display = 'none';
+    document.getElementById('modalSignal').hidden = false;
+    desactiverSelectionStructure();
+}
+
+function signalerSansStructure() {
+    document.getElementById('formSignal').reset();
+    document.getElementById('signalId').value = '';
+    document.getElementById('signalNom').textContent = 'Aucune structure sélectionnée';
+    document.getElementById('signalNom').style.color = 'var(--muted)';
+    document.getElementById('signalType').textContent = '';
+    document.getElementById('signalMsg').className = '';
+    document.getElementById('signalMsg').textContent = '';
+    document.getElementById('charsCount').textContent = '0';
+    document.getElementById('btnChoisirStructure').style.display = 'inline-flex';
+    document.getElementById('signalEnvoyer').disabled = true;
+    document.getElementById('modalSignal').hidden = false;
+}
+
+function ouvrirSignalement(btn) {
+    var id  = btn.getAttribute('data-id');
+    var nom = decodeURIComponent(btn.getAttribute('data-nom') || '');
+    var type = decodeURIComponent(btn.getAttribute('data-type') || '');
+
+    document.getElementById('formSignal').reset();
+    document.getElementById('signalId').value = id;
+    
+    document.getElementById('signalNom').textContent = nom && nom !== 'undefined' ? nom : 'Structure inconnue';
+    document.getElementById('signalNom').style.color = 'var(--teal)';
+    document.getElementById('signalType').textContent = type !== 'undefined' ? type : '';
+
+    document.getElementById('signalMsg').className = '';
+    document.getElementById('signalMsg').textContent = '';
+    document.getElementById('charsCount').textContent = '0';
+    
+    document.getElementById('signalEnvoyer').disabled = false;
+    document.getElementById('btnChoisirStructure').style.display = 'none';
+    
+    document.getElementById('modalSignal').hidden = false;
+}
+
+function fermerSignalement() { document.getElementById('modalSignal').hidden = true; }
+
+document.getElementById('signalAnnuler').addEventListener('click', fermerSignalement);
+document.getElementById('modalSignal').addEventListener('click', function (e) {
+    if (e.target === this) { fermerSignalement(); }
+});
+
+document.getElementById('signalMessage').addEventListener('input', function() {
+    document.getElementById('charsCount').textContent = this.value.length;
+});
+
+document.getElementById('formSignal').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    
+    var idStructure = document.getElementById('signalId').value;
+    var msg = document.getElementById('signalMsg');
+    
+    if (!idStructure || idStructure === 'undefined' || idStructure === '') {
+        msg.className = 'err';
+        msg.textContent = "Veuillez d'abord cliquer sur le bouton 'Cliquer sur la carte' pour choisir une structure.";
+        return;
+    }
+
+    var bouton = document.getElementById('signalEnvoyer');
+    msg.className = ''; msg.textContent = '';
+    
+    bouton.disabled = true;
+    bouton.innerHTML = '<svg class="svgi spin" aria-hidden="true"><use href="#ic-spinner"/></svg> Envoi…';
+
+    var contactVal = document.getElementById('signalContact').value;
+    var donnees = new URLSearchParams();
+    donnees.append('structure_id', idStructure);
+    donnees.append('motif', document.getElementById('signalMotif').value);
+    donnees.append('message', document.getElementById('signalMessage').value);
+    donnees.append('contact', contactVal);
+    donnees.append('site', document.getElementById('signalSite').value);
+
+    try {
+        var r = await fetch('php/api_signalement.php', { method: 'POST', body: donnees });
+        var d;
+        try { d = await r.json(); } catch (_) { throw new Error('Réponse invalide du serveur (code ' + r.status + ').'); }
+        if (!r.ok) { throw new Error(d.erreur || 'Erreur inconnue'); }
+        
+        var lienSuivi = 'suivi.php';
+        if (contactVal.trim() !== '') {
+            lienSuivi += '?contact=' + encodeURIComponent(contactVal);
+        }
+
+        msg.className = 'ok';
+        msg.innerHTML = 'Merci ! Votre signalement a bien été envoyé.<br><br>' + 
+                        '<a href="' + lienSuivi + '" target="_blank" style="color: var(--teal); font-weight: 800; text-decoration: underline;">Cliquez ici pour suivre son état d\'avancement</a>';
+        
+        setTimeout(fermerSignalement, 4000);
+        
+    } catch (e) {
+        msg.className = 'err';
+        msg.textContent = e.message;
+    } finally {
+        bouton.disabled = false;
+        bouton.innerHTML = '<svg class="svgi" aria-hidden="true"><use href="#ic-paper-plane"/></svg> Envoyer';
+    }
+});
+
+
+/* ===== RECHERCHE AVEC SUGGESTIONS AUTOMATIQUES ===== */
+var tousStructures = [], sgListe = [], sgIndex = -1, ouvrirApres = null;
+
+function normTexte(t) { return String(t === null || t === undefined ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function decoder(t) { var a = document.createElement('textarea'); a.innerHTML = t === null || t === undefined ? '' : t; return a.value; }
+function surligner(texte, requete) {
+    var n = normTexte(texte), q = normTexte(requete).trim(), i = q ? n.indexOf(q) : -1;
+    if (i < 0) { return esc(texte); }
+    return esc(texte.slice(0, i)) + '<mark>' + esc(texte.slice(i, i + q.length)) + '</mark>' + esc(texte.slice(i + q.length));
+}
+function fermerSuggestions() {
+    $('#suggestions').removeClass('open').empty();
+    $('#recherche_nom').attr('aria-expanded', 'false');
+    sgIndex = -1; sgListe = [];
+}
+function chercherSuggestions() {
+    var saisie = $('#recherche_nom').val(), n = normTexte(saisie).trim();
+    if (n.length < 2) { fermerSuggestions(); return; }
+    var mots = n.split(/\s+/), trouves = [];
+    tousStructures.forEach(function (f) {
+        var p = f.properties, nom = decoder(p.nom);
+        var texte = normTexte(nom + ' ' + p.type + ' ' + p.quartier + ' ' + p.commune);
+        if (mots.every(function (m) { return texte.indexOf(m) > -1; })) {
+            var nn = normTexte(nom);
+            trouves.push({ f: f, nom: nom, score: nn.indexOf(n) === 0 ? 0 : (nn.indexOf(n) > -1 ? 1 : 2) });
+        }
+    });
+    trouves.sort(function (a, b) { return a.score - b.score || a.nom.localeCompare(b.nom); });
+    sgListe = trouves.slice(0, 8);
+    sgIndex = -1;
+    var box = $('#suggestions');
+    if (!sgListe.length) {
+        box.html('<div class="sg-vide">Aucune structure ne correspond à « ' + esc(saisie) + ' »</div>');
+    } else {
+        var html = sgListe.map(function (x, i) {
+            var p = x.f.properties;
+            return '<div class="sg-item" role="option" data-i="' + i + '">' +
+                   '<span class="sg-ico" style="--c:' + getColor(p.type) + '"><svg class="svgi" aria-hidden="true"><use href="#ic-' + (ICONES_TYPE[p.type] || 'location-dot') + '"/></svg></span>' +
+                   '<span class="sg-txt"><b>' + surligner(x.nom, saisie) + '</b><small>' + esc(p.type) + ' · ' + esc(p.quartier) + ' · ' + esc(p.commune) + '</small></span></div>';
+        }).join('');
+        if (trouves.length > sgListe.length) {
+            html += '<div class="sg-pied">+ ' + (trouves.length - sgListe.length) + ' autre(s) · appuyez sur Entrée pour tout afficher sur la carte</div>';
+        }
+        box.html(html);
+    }
+    box.addClass('open');
+    $('#recherche_nom').attr('aria-expanded', 'true');
+}
+function choisirSuggestion(i) {
+    var x = sgListe[i]; if (!x) { return; }
+    $('#recherche_nom').val(x.nom);
+    fermerSuggestions();
+    clearTimeout(searchTimeout);
+    ouvrirApres = x.f.properties.id;
+    afficherstructures();
+}
+function surlignerSuggestion() {
+    $('#suggestions .sg-item').removeClass('actif').eq(sgIndex).addClass('actif').get(0) &&
+        $('#suggestions .sg-item').eq(sgIndex).get(0).scrollIntoView({ block: 'nearest' });
+}
+$('#recherche_nom').on('input focus', chercherSuggestions);
+$('#recherche_nom').on('keydown', function (e) {
+    var ouvert = $('#suggestions').hasClass('open') && sgListe.length;
+    if (e.key === 'ArrowDown' && ouvert) { e.preventDefault(); sgIndex = (sgIndex + 1) % sgListe.length; surlignerSuggestion(); }
+    else if (e.key === 'ArrowUp' && ouvert) { e.preventDefault(); sgIndex = (sgIndex - 1 + sgListe.length) % sgListe.length; surlignerSuggestion(); }
+    else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (ouvert && sgIndex > -1) { choisirSuggestion(sgIndex); }
+        else { fermerSuggestions(); clearTimeout(searchTimeout); afficherstructures(); }
+    }
+    else if (e.key === 'Escape') { fermerSuggestions(); }
+});
+$('#suggestions').on('mousedown', '.sg-item', function (e) { e.preventDefault(); choisirSuggestion(parseInt($(this).data('i'), 10)); });
+$(document).on('click', function (e) { if (!$(e.target).closest('.champ-icone').length) { fermerSuggestions(); } });
+
+chargerFiltres(undefined, appliquer);
+toggleLegende();
+
+
+/* ===== PHARMACIES DE GARDE (php/api_garde.php) ===== */
+var gardeMarqueurs = {}, gardeTimer = null, gardePos = null;
+
+function fmtGarde(sec) {
+    return new Date(sec * 1000).toLocaleString('fr-FR', { timeZone: 'Africa/Dakar', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+function fmtDistGarde(m) {
+    if (m === null || m === undefined || m === '') return '';
+    m = parseFloat(m);
+    return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+}
+function activerGarde() {
+    if (!map.hasLayer(gardeLayer)) { gardeLayer.addTo(map); }
+    chargerGarde();
+    if (!gardeTimer) {
+        gardeTimer = setInterval(function () { if (map.hasLayer(gardeLayer)) { chargerGarde(); } }, 60000);
+    }
+}
+function chargerGarde() {
+    var params = { action: 'en_cours' };
+    if (gardePos) { params.lat = gardePos.lat; params.lng = gardePos.lng; }
+    $.getJSON('php/api_garde.php', params, function (r) {
+        var feats = r.features || [];
+        gardeLayer.clearLayers();
+        gardeMarqueurs = {};
+        var html = '';
+        feats.forEach(function (f) {
+            var p = f.properties, c = f.geometry.coordinates;
+            p.type = 'Pharmacie';
+            var icone = L.divIcon({ className: 'pin-wrap', html: '<div class="pin-st pin-garde"><svg class="svgi" aria-hidden="true"><use href="#ic-moon"/></svg></div>', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -15] });
+            var popup = '<b>' + esc(p.nom) + '</b><br><span style="color:#166534;font-weight:700">De garde</span> jusqu\'au ' + esc(fmtGarde(p.fin)) + '<br>' +
+                        'Quartier : ' + esc(p.quartier) + '<br>' + (p.telephone ? 'Tél. : ' + esc(p.telephone) + '<br>' : '') +
+                        (p.distance_m !== undefined && p.distance_m !== null ? 'À ' + esc(fmtDistGarde(p.distance_m)) + '<br>' : '') +
+                        '<button class="btn-itin" onclick="itineraire(' + c[1] + ',' + c[0] + ')"><svg class="svgi" aria-hidden="true"><use href="#ic-diamond-turn-right"/></svg> Itinéraire</button>';
+            var m = L.marker([c[1], c[0]], { icon: icone, zIndexOffset: 500 }).bindPopup(popup).addTo(gardeLayer);
+            gardeMarqueurs[p.id] = m;
+            html += '<div class="garde-item" onclick="voirGarde(' + parseInt(p.id, 10) + ')">' +
+                    (p.distance_m !== undefined && p.distance_m !== null ? '<span class="gd">' + esc(fmtDistGarde(p.distance_m)) + '</span>' : '') +
+                    '<b>' + esc(p.nom) + '</b><small>' + esc(p.quartier) + ' · fin le ' + esc(fmtGarde(p.fin)) + '</small>' +
+                    (p.telephone ? '<a class="tel" href="tel:' + esc(String(p.telephone).replace(/[^\d+]/g, '')) + '" onclick="event.stopPropagation()"><svg class="svgi" aria-hidden="true"><use href="#ic-phone"/></svg> ' + esc(p.telephone) + '</a>' : '') +
+                    '</div>';
+        });
+        $('#garde-compteur').text(feats.length ? feats.length + ' pharmacie(s) de garde' : 'Aucune pharmacie de garde pour le moment');
+        $('#garde-liste').html(html || '<div style="color:var(--muted);font-size:.85rem;text-align:center;padding:10px">Le planning est renseigné par les gestionnaires.</div>');
+    }).fail(function (xhr) {
+        $('#garde-compteur').text('Erreur de chargement (' + xhr.status + ')');
+    });
+}
+function voirGarde(id) {
+    var m = gardeMarqueurs[id];
+    if (!m) return;
+    map.setView(m.getLatLng(), 17);
+    m.openPopup();
+}
+function gardeProches() {
+    if (dernierePosition) {
+        gardePos = { lat: dernierePosition.lat, lng: dernierePosition.lng };
+        chargerGarde();
+        return;
+    }
+    $('#garde-compteur').text('Localisation en cours…');
+    map.once('locationfound', function (e) { gardePos = { lat: e.latlng.lat, lng: e.latlng.lng }; chargerGarde(); });
+    map.once('locationerror', function () { $('#garde-compteur').text('Position impossible à obtenir'); });
+    map.locate({ setView: false, maxZoom: 16 });
+}
+
+/* ===== EN-TÊTE : menus déroulants et compte (session) ===== */
+(function () {
+    var dds = document.querySelectorAll('.nav-dd');
+    function fermer() { dds.forEach(function (d) { d.classList.remove('open'); }); }
+    dds.forEach(function (d) {
+        d.querySelector('.nav-dd-btn').addEventListener('click', function (e) {
+            e.stopPropagation();
+            var ouvert = d.classList.contains('open');
+            fermer();
+            if (!ouvert) { d.classList.add('open'); }
+        });
+        d.querySelectorAll('.nav-dd-menu a').forEach(function (a) { a.addEventListener('click', fermer); });
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.nav-dd')) { fermer(); } });
+
+    fetch('php/api_session.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+        if (!s.connecte) { return; }
+        var admin = s.role === 'admin';
+        var nom = esc(s.utilisateur || '');
+        var liens = admin
+            ? '<a href="admin.php">Administration</a><a href="admin_demandes.php">Demandes gestionnaires</a><a href="gestionnaire.php">Espace gestionnaire</a><a href="ajout.php">Ajouter une structure</a>'
+            : '<a href="gestionnaire.php">Mon espace</a><a href="gestionnaire.php?p=signaler">Signaler une erreur</a>';
+        document.getElementById('compte').innerHTML =
+            '<span class="nav-dd"><button type="button" class="nav-dd-btn compte-btn"><span class="compte-av">' + nom.charAt(0).toUpperCase() + '</span>' + nom + '</button>' +
+            '<span class="nav-dd-menu droite">' + liens + '<a href="profil.php">Mon profil</a><a href="logout.php" style="color:#c0392b">Déconnexion</a></span></span>';
+        var nd = document.querySelector('#compte .nav-dd');
+        nd.querySelector('.nav-dd-btn').addEventListener('click', function (e) { e.stopPropagation(); var o = nd.classList.contains('open'); fermer(); if (!o) { nd.classList.add('open'); } });
+        document.addEventListener('click', function (e) { if (!e.target.closest('#compte')) { nd.classList.remove('open'); } });
+    }).catch(function () {});
+})();
+
+/* Ouverture directe d'un onglet : index.html?onglet=garde */
+(function () {
+    var o = new URLSearchParams(window.location.search).get('onglet');
+    if (['filtres', 'analyses', 'garde', 'outils'].indexOf(o) > -1) {
+        var b = document.querySelector('.tab-btn[onclick*="\'' + o + '\'"]');
+        if (b) { switchTab(o, b); }
+    }
+})();
+
+/* ===== OUVERTURE AUTOMATIQUE DU SIGNALEMENT (lien depuis accueil.html) ===== */
+(function () {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('action') === 'signaler') {
+        signalerSansStructure();
+    }
+})();
+
+/* ===== AFFICHAGE DIRECT DES QUARTIERS SANS STRUCTURE (lien depuis quartiers.php) ===== */
+(function () {
+    if (new URLSearchParams(window.location.search).get('analyse') !== 'sans_structure') { return; }
+    var b = document.querySelector('.tab-btn[onclick*=analyses]');
+    if (b) { switchTab('analyses', b); }
+    $('#type').val('*');
+    quartiersSansStructure();
+})();
+</script>
+<script src="js/export_carte.js"></script>
+<script src="js/chatbot.js?v=3" defer></script>
+</body>
+</html>

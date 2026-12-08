@@ -1,0 +1,16 @@
+{
+  "name": "Santé Thiès — Géoportail sanitaire",
+  "short_name": "Santé Thiès",
+  "description": "Carte des structures sanitaires de Thiès",
+  "start_url": "accueil.html",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#061d28",
+  "lang": "fr",
+  "icons": [
+    { "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

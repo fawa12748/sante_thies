@@ -1,0 +1,43 @@
+/* ==========================================================================
+   Santé Thiès — compléments pour téléphone et tablette.
+   Chargé par toutes les pages, après leur propre CSS.
+   ========================================================================== */
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button, select, summary, label, input[type=checkbox], input[type=radio] { touch-action: manipulation; }
+video, iframe { max-width: 100%; }
+
+/* Tableaux : défilement horizontal au lieu de déborder de l'écran
+   (le conteneur .table-scroll est ajouté automatiquement par js/mobile.js) */
+.table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Écrans tactiles : cibles plus faciles à toucher sur la carte */
+@media (pointer: coarse) {
+  .leaflet-touch .leaflet-bar a { width: 38px; height: 38px; line-height: 38px; }
+  .leaflet-touch .leaflet-control-layers-toggle { width: 42px; height: 42px; }
+  .leaflet-popup-close-button { width: 30px !important; height: 30px !important; font-size: 22px !important; }
+}
+
+@media (max-width: 768px) {
+  /* iOS zoome sur les champs dont la police est < 16 px : on l'évite */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  select, textarea { font-size: 16px !important; }
+
+  /* Fenêtres modales : jamais plus larges que l'écran */
+  [class*="modal"] > *, [class*="modale"] > * { max-width: 100%; }
+
+  /* Pages de gestion à en-tête fixe de 60 px (ex. equipements.php) */
+  body > header { height: auto; min-height: 56px; flex-wrap: wrap; gap: 4px 0; padding-top: 8px; padding-bottom: 8px; }
+  body > header a { margin-left: 0; margin-right: 14px; }
+}
+
+@media (max-width: 560px) {
+  /* Bandeau d'indicateurs (equipements.php) */
+  .kpis { grid-template-columns: repeat(2, 1fr) !important; }
+}
+
+/* Encoche / barre d'accueil iPhone : le chatbot ne passe plus dessous */
+@supports (padding: env(safe-area-inset-bottom)) {
+  #cb-btn { bottom: calc(22px + env(safe-area-inset-bottom)) !important; }
+  @media (max-width: 480px) { #cb-btn { bottom: calc(14px + env(safe-area-inset-bottom)) !important; } }
+}

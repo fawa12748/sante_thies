@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Santé Thiès | Géoportail des structures sanitaires</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css">
+<script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<!-- Favicon ajouté -->
+<link rel="icon" type="image/png" href="images/logo.png">
+
+<style>
+:root {
+  --dark: #03141e; --navy: #061d28; --blue: #0b4a5d; --teal: #059669; --mint: #d1fae5;
+  --gold: #fbbf24; --gold-fonce: #d97706; --ink: #0f172a; --muted: #475569; --bg: #f1f5f9;
+  --white: #fff; --border: #cbd5e1; --red: #c0392b;
+  --titre: 'Outfit', system-ui, sans-serif; --corps: 'Inter', system-ui, sans-serif;
+  --shadow-sm: 0 4px 14px rgba(15,23,42,.07);
+  --shadow-md: 0 12px 32px -8px rgba(15,23,42,.14), 0 4px 12px -2px rgba(15,23,42,.06);
+  --shadow-lg: 0 24px 50px rgba(15,23,42,.18);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--corps); color: var(--ink); background: var(--bg); overflow-x: hidden; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { text-decoration: none; color: inherit; }
+.container { width: min(1200px, calc(100% - 40px)); margin: auto; }
+.ic { width: 1.25em; height: 1.25em; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+/* ---------- Vues (SPA) ---------- */
+.view { display: none; min-height: calc(100vh - 160px); }
+.view.active { display: block; animation: apparition .5s ease; }
+@keyframes apparition { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes monter { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,.7); } 50% { box-shadow: 0 0 0 9px rgba(251,191,36,0); } }
+@keyframes clignote { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes ping { 75%, 100% { transform: scale(2); opacity: 0; } }
+.reveal { opacity: 0; transform: translateY(36px); transition: opacity .8s ease, transform .8s cubic-bezier(.16,1,.3,1); }
+.reveal.visible { opacity: 1; transform: none; }
+
+/* ---------- Bandeau supérieur ---------- */
+.topbar { background: linear-gradient(90deg, #020e16, #051f2d, #020e16); color: #cbd5e1; font-size: .76rem; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.topbar .container { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.live { display: inline-flex; align-items: center; gap: 8px; padding: 2px 12px; border-radius: 20px; background: rgba(16,185,129,.22); color: #6ee7b7; font-weight: 700; letter-spacing: .5px; font-size: .68rem; border: 1px solid rgba(52,211,153,.4); }
+.live i { width: 6px; height: 6px; border-radius: 50%; background: #34d399; animation: clignote 1.6s infinite; }
+.topbar b { color: #fff; }
+.topbar .nb { color: #99f6e4; font-weight: 700; background: rgba(4,47,46,.8); padding: 2px 10px; border-radius: 6px; border: 1px solid rgba(45,212,191,.3); }
+
+/* ---------- En-tête ---------- */
+header { position: sticky; top: 0; z-index: 1000; background: rgba(255,255,255,.95); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); box-shadow: 0 1px 6px rgba(15,23,42,.05); }
+.nav { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.logo { display: flex; align-items: center; gap: 13px; color: var(--ink); font-weight: 900; font-family: var(--titre); font-size: 1.35rem; letter-spacing: -.3px; cursor: pointer; }
+.logo em { color: var(--teal); font-style: normal; }
+.logo-icon { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(135deg, #059669, #0f766e 55%, #0f172a); color: #fff; box-shadow: 0 8px 16px rgba(5,150,105,.28); transition: transform .3s; }
+.logo:hover .logo-icon { transform: scale(1.07); }
+.logo small { display: block; color: var(--muted); font: 800 .62rem var(--corps); letter-spacing: .8px; text-transform: uppercase; margin-top: 1px; }
+.nav-links { display: flex; align-items: center; gap: 6px; }
+.nav-links > a { font-size: .9rem; font-weight: 600; color: #334155; transition: .25s; padding: 9px 14px; border-radius: 12px; cursor: pointer; }
+.nav-links > a:hover { color: #047857; background: #f1f5f9; }
+.nav-links > a.active { color: #065f46; background: #d1fae5; font-weight: 700; box-shadow: inset 0 0 0 1px #a7f3d0; }
+.nav-links .explore { background: linear-gradient(90deg, #059669, #0d9488, #0369a1); color: #fff; padding: 11px 22px; border-radius: 12px; font-weight: 800; box-shadow: 0 6px 16px rgba(5,150,105,.28); margin-left: 6px; }
+.nav-links .explore:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 10px 22px rgba(5,150,105,.38); background: linear-gradient(90deg, #059669, #0d9488, #0369a1); }
+.menu-toggle { display: none; border: 0; background: #ecfdf5; border-radius: 10px; padding: 8px 13px; font-size: 22px; color: var(--navy); cursor: pointer; }
+
+/* ---------- Boutons ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 26px; border-radius: 14px; font: 800 .93rem var(--titre); transition: .3s; cursor: pointer; border: 0; }
+.btn:hover { transform: translateY(-3px); }
+.btn-gold { background: linear-gradient(90deg, #fbbf24, #fcd34d, #fbbf24); color: #0f172a; box-shadow: 0 10px 25px -4px rgba(217,119,6,.5); border: 1px solid rgba(252,211,77,.8); }
+.btn-gold:hover { background: linear-gradient(90deg, #fcd34d, #fbbf24); }
+.btn-border { border: 1px solid rgba(255,255,255,.3); color: #fff; background: rgba(255,255,255,.1); backdrop-filter: blur(8px); }
+.btn-border:hover { background: rgba(255,255,255,.2); }
+.btn-navy { background: var(--navy); color: #fff; }
+.btn-navy:hover { background: var(--teal); }
+
+/* ---------- Hero ---------- */
+/* Photo facultative : images/thies-ville.jpg. Sans photo, le dégradé sombre reste. */
+.hero { position: relative; overflow: hidden; color: var(--ink); background: transparent; }
+
+/* Fond de la page d'accueil : motif de points sur dégradé clair (la photo est réservée au hero) */
+#view-accueil {
+  background: radial-gradient(rgba(5,150,105,.12) 1.3px, transparent 1.5px) 0 0 / 26px 26px,
+              linear-gradient(180deg, #f0fdfa 0%, #ffffff 35%, #f1f5f9 100%);
+}
+
+/* Photo du hero : images/thies-ville.jpg, zoom lent, fondue vers le fond de la page */
+.hero::before, .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); }
+.hero::before { background: url('images/thies-ville.jpg') center / cover no-repeat; transform-origin: 60% 40%; animation: zoomLent 26s ease-in-out infinite alternate; }
+.hero::after { display: block;
+  background: radial-gradient(ellipse 62% 58% at 50% 48%, rgba(255,255,255,.55), transparent 78%),
+              linear-gradient(180deg, rgba(240,253,250,.46) 0%, rgba(255,255,255,.52) 60%, rgba(255,255,255,.60) 100%); }
+#view-accueil .hero h1, #view-accueil .hero-copy,
+#view-accueil .section-title h2, #view-accueil .section-title .lead { text-shadow: 0 1px 14px rgba(255,255,255,.95), 0 0 3px rgba(255,255,255,.7); }
+#view-accueil .section-title .lead, #view-accueil .hero-copy { color: #1e293b; font-weight: 500; }
+.hero-inner { min-height: 680px; padding: 40px 0 120px; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 50px; position: relative; z-index: 1; }
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; border: 1px solid rgba(52,211,153,.4); border-radius: 30px; padding: 8px 16px; color: #6ee7b7; font-size: .74rem; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; background: rgba(3,20,30,.7); backdrop-filter: blur(8px); animation: monter .7s ease both; }
+.dot { width: 9px; height: 9px; background: #34d399; border-radius: 50%; animation: clignote 1.6s infinite; }
+h1 { font-family: var(--titre); font-weight: 900; font-size: clamp(1.8rem, 3.5vw, 2.8rem); line-height: 1.15; letter-spacing: -1px; margin: 20px 0 15px; animation: monter .8s .1s ease both; }
+.hero-copy { color: #e2e8f0; line-height: 1.75; max-width: 580px; font-size: 1.05rem; animation: monter .8s .2s ease both; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; animation: monter .8s .3s ease both; }
+.hero-mini { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; animation: monter .8s .4s ease both; }
+.hero-mini span { font-size: .78rem; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); padding: 6px 14px; border-radius: 20px; }
+
+/* Hero clair, sans carte : texte centré */
+.hero-inner { grid-template-columns: 1fr; justify-items: center; text-align: center; min-height: 560px; }
+.hero-inner > div { max-width: 860px; }
+.hero h1 { color: var(--navy); }
+.hero h1 span { color: var(--teal); }
+.hero .eyebrow { color: #047857; border-color: rgba(5,150,105,.35); background: rgba(255,255,255,.75); }
+.hero-copy { color: #334155; margin: 0 auto; max-width: 680px; }
+.hero-actions, .hero-mini { justify-content: center; }
+.hero-mini span { color: #334155; background: rgba(255,255,255,.8); border-color: #cbd5e1; }
+.hero .btn-border { color: var(--navy); background: rgba(255,255,255,.9); border-color: #94a3b8; }
+.hero .btn-border:hover { background: #fff; border-color: var(--teal); color: #047857; }
+
+/* ---------- Animations de l'accueil ---------- */
+@keyframes zoomLent { from { transform: scale(1); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
+@keyframes flotter { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes brillance { to { background-position: 200% center; } }
+@keyframes derive { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, 24px) scale(1.15); } }
+@keyframes balancer { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+
+.hero h1 span { background: linear-gradient(90deg, #059669, #0ea5a4, #0369a1, #059669); background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 1px 8px rgba(255,255,255,.9)); animation: brillance 5s linear infinite; }
+.hero .btn-gold { animation: pulse 2.6s ease-in-out infinite; }
+.hero-mini span { animation: flotter 4.2s ease-in-out infinite; }
+.hero-mini span:nth-child(2) { animation-delay: .5s; }
+.hero-mini span:nth-child(3) { animation-delay: 1s; }
+.hero-mini span:nth-child(4) { animation-delay: 1.5s; }
+.eyebrow { animation: flotter 5s ease-in-out infinite; }
+
+.stat-icon, .obj .pastille, .tech .ic { transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+.stat:hover .stat-icon { animation: balancer .7s ease; }
+.obj:hover { transform: translateY(-6px); box-shadow: var(--shadow-md); }
+.obj:hover .pastille { transform: scale(1.12) rotate(-6deg); }
+.tech:hover .ic { transform: scale(1.2) rotate(8deg); }
+.cta-card::before { animation: derive 11s ease-in-out infinite; }
+.cta-card::after { animation: derive 14s ease-in-out infinite reverse; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before, .hero h1 span, .hero .btn-gold, .hero-mini span, .eyebrow, .cta-card::before, .cta-card::after { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* carte sombre du hero (n'est plus affichée) */
+.glass { background: rgba(3,20,30,.88); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.18); border-radius: 26px; padding: 14px; box-shadow: 0 30px 60px rgba(0,0,0,.4); animation: monter .9s .25s ease both; }
+.hc-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 8px 12px; border-bottom: 1px solid rgba(255,255,255,.14); margin-bottom: 12px; }
+.hc-titre { display: flex; align-items: center; gap: 9px; font-size: .74rem; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: #f1f5f9; }
+.hc-titre i { width: 9px; height: 9px; border-radius: 50%; background: #34d399; animation: clignote 1.6s infinite; }
+.hc-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.hc-chip { border: 1px solid transparent; background: transparent; color: #e2e8f0; padding: 5px 10px; border-radius: 9px; font: 600 .72rem var(--corps); cursor: pointer; transition: .2s; }
+.hc-chip:hover { background: rgba(255,255,255,.14); }
+.hc-chip.actif { background: #059669; color: #fff; font-weight: 800; border-color: rgba(52,211,153,.45); box-shadow: 0 2px 8px rgba(5,150,105,.4); }
+.carte-zone { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); }
+#map-apercu { height: 370px; background: #0a1e29; z-index: 1; }
+#map-apercu .leaflet-tile-pane { filter: brightness(.62) invert(1) contrast(3) hue-rotate(200deg) saturate(.3); }
+#map-apercu .leaflet-control-attribution { background: rgba(3,20,30,.75); color: #94a3b8; font-size: 9px; }
+#map-apercu .leaflet-control-attribution a { color: #6ee7b7; }
+#map-apercu .leaflet-bar a { background: rgba(3,20,30,.9); color: #e2e8f0; border-color: rgba(255,255,255,.2); }
+#map-apercu .leaflet-bar a:hover { background: #059669; color: #fff; }
+.carte-flottante { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 500; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(6,29,40,.95); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 11px 14px; box-shadow: 0 10px 25px rgba(0,0,0,.4); }
+.cf-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.cf-pastille { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; border: 1.5px solid; }
+.cf-info h4 { font-size: .8rem; font-weight: 800; color: #fff; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-info p { font-size: .72rem; color: #cbd5e1; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-liens { display: flex; gap: 12px; flex-shrink: 0; }
+.cf-liens a { font-size: .76rem; font-weight: 800; color: #fcd34d; white-space: nowrap; }
+.cf-liens a:hover { text-decoration: underline; }
+.hc-pied { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; padding: 12px 8px 2px; font-size: .72rem; color: #e2e8f0; }
+.hc-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; font-weight: 600; }
+.hc-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.hc-legende i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+.hc-pied a { color: #6ee7b7; font-weight: 800; }
+.hc-pied a:hover { text-decoration: underline; }
+
+/* marqueurs « radar » */
+.radar { position: relative; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.radar::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: currentColor; opacity: .35; animation: ping 2.4s cubic-bezier(0,0,.2,1) infinite; }
+.radar-point { width: 12px; height: 12px; border-radius: 50%; background: currentColor; border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); transition: .2s; position: relative; }
+.radar.actif .radar-point { width: 18px; height: 18px; box-shadow: 0 0 0 4px rgba(255,255,255,.3), 0 2px 10px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { .radar::before { animation: none; } }
+
+/* ---------- Bandeau de chiffres ---------- */
+.stats { margin-top: -66px; position: relative; z-index: 10; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.stat { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow-md); transition: .3s; }
+.stat:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+.stat-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; font-size: 1.3rem; border: 1px solid; margin-bottom: 16px; }
+.stat:nth-child(1) .stat-icon { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+.stat:nth-child(2) .stat-icon { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
+.stat:nth-child(3) .stat-icon { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.stat:nth-child(4) .stat-icon { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.stat strong { display: block; color: var(--ink); font: 900 clamp(2.4rem, 4vw, 3.1rem) var(--titre); line-height: 1; letter-spacing: -1px; }
+.stat b { display: block; font: 800 .82rem var(--titre); text-transform: uppercase; letter-spacing: .6px; margin-top: 8px; color: #0f172a; }
+.stat small { color: var(--muted); font-size: .8rem; font-weight: 500; display: block; margin-top: 3px; }
+
+/* ---------- Sections ---------- */
+section.bloc { padding: 90px 0; }
+.section-title { text-align: center; margin-bottom: 50px; }
+.kicker { display: inline-block; font-size: .72rem; color: #065f46; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; background: #d1fae5; border: 1px solid #a7f3d0; padding: 6px 16px; border-radius: 20px; }
+h2 { font-family: var(--titre); font-weight: 900; color: var(--ink); font-size: clamp(1.7rem, 3vw, 2.4rem); margin: 12px 0 10px; letter-spacing: -.6px; }
+.lead { color: var(--muted); max-width: 680px; margin: 0 auto; font-size: 1.05rem; }
+
+/* présentation */
+.presentation { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
+.presentation h2 { text-align: left; font-size: clamp(1.45rem, 2.4vw, 1.9rem); margin: 8px 0 8px; }
+.presentation p { color: var(--muted); line-height: 1.6; margin-bottom: 10px; font-size: .95rem; }
+.liste-coches { list-style: none; margin-top: 4px; }
+.liste-coches li { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 7px; color: var(--ink); font-weight: 500; font-size: .93rem; }
+.liste-coches .ic { color: var(--teal); margin-top: 3px; }
+.archi { background: #fff; border: 1px solid var(--border); border-radius: 26px; padding: 30px; box-shadow: var(--shadow-md); }
+.archi-titre { font-size: .74rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+.couche { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--border); }
+.couche .ic { font-size: 1.7rem; }
+.couche b { display: block; color: var(--ink); font-family: var(--titre); }
+.couche small { color: var(--muted); font-size: .82rem; }
+.couche.c1 { background: #ecfdf5; } .couche.c1 .ic { color: var(--teal); }
+.couche.c2 { background: #f0f9ff; } .couche.c2 .ic { color: #0369a1; }
+.couche.c3 { background: #fffbeb; } .couche.c3 .ic { color: #d97706; }
+.flux { text-align: center; font-size: .78rem; color: var(--muted); font-weight: 600; padding: 9px 0; }
+.flux::before { content: "▼ "; color: var(--teal); }
+
+/* objectifs */
+.objectifs { background: rgba(226,232,240,.55); }
+.grille4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.grille4.grille5 { grid-template-columns: repeat(5, 1fr); gap: 18px; }
+.grille5 .obj { padding: 30px 22px; }
+.obj .lien-obj { display: inline-block; margin-top: 12px; font-weight: 700; font-size: .88rem; color: #0f766e; text-decoration: none; position: relative; }
+.obj .lien-obj:hover { text-decoration: underline; }
+.obj { background: #fff; border-radius: 22px; padding: 32px 26px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); transition: .3s; position: relative; overflow: hidden; }
+.obj:hover { transform: translateY(-8px); box-shadow: var(--shadow-md); border-color: #6ee7b7; }
+.obj .num { position: absolute; right: 18px; top: 8px; font: 900 3rem var(--titre); color: #e2e8f0; }
+.obj .pastille { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #059669, #0f766e); color: #fff; font-size: 1.5rem; margin-bottom: 20px; position: relative; box-shadow: 0 8px 16px rgba(5,150,105,.25); }
+.obj h3 { font-family: var(--titre); font-weight: 800; color: var(--ink); font-size: 1.12rem; margin-bottom: 10px; position: relative; }
+.obj p { color: var(--muted); font-size: .93rem; line-height: 1.65; position: relative; }
+
+/* fonctionnalités */
+.grille3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.fonction { display: flex; gap: 16px; background: #fff; padding: 24px; border-radius: 18px; border: 1px solid var(--border); transition: .3s; }
+.fonction:hover { border-color: #059669; box-shadow: var(--shadow-sm); transform: translateY(-4px); }
+.fonction .pastille { width: 46px; height: 46px; border-radius: 13px; background: var(--mint); color: #047857; display: grid; place-items: center; font-size: 1.3rem; flex-shrink: 0; border: 1px solid #a7f3d0; }
+.fonction h4 { font-family: var(--titre); font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+.fonction p { color: var(--muted); font-size: .9rem; line-height: 1.55; }
+
+/* technologies */
+.tech-bande { background: transparent; position: relative; overflow: hidden; }
+.tech-bande::before { content: ""; position: absolute; top: -120px; right: -80px; width: 420px; height: 420px; background: rgba(16,185,129,.12); border-radius: 50%; filter: blur(60px); }
+.tech-bande .container { position: relative; }
+.tech-bande h2 { color: var(--navy); }
+.tech-bande .kicker { background: #d1fae5; border-color: #a7f3d0; color: #065f46; }
+.tech-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.tech { background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 20px; padding: 28px 24px; box-shadow: var(--shadow-sm); transition: .3s; }
+.tech:hover { background: #fff; transform: translateY(-6px); box-shadow: var(--shadow-md); }
+.tech .ic { font-size: 1.9rem; color: var(--teal); margin-bottom: 14px; }
+.tech h3 { color: var(--navy); font-family: var(--titre); font-weight: 800; font-size: 1.1rem; margin-bottom: 8px; }
+.tech p { color: #334155; font-size: .9rem; line-height: 1.6; }
+
+/* ---------- Appel à l'action ---------- */
+.cta-section { padding: 90px 0 100px; }
+.cta-card { position: relative; overflow: hidden; border-radius: 30px; padding: 70px 40px; text-align: center; color: #fff; border: 1px solid rgba(255,255,255,.2); box-shadow: 0 30px 60px -12px rgba(3,20,30,.5);
+  background: linear-gradient(135deg, #020617 0%, #071b26 55%, #064e3b 100%); }
+.cta-card::before, .cta-card::after { content: ""; position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; }
+.cta-card::before { right: -80px; top: -80px; width: 320px; height: 320px; background: rgba(255,255,255,.1); }
+.cta-card::after { left: -80px; bottom: -80px; width: 320px; height: 320px; background: rgba(52,211,153,.22); }
+.cta-card > * { position: relative; z-index: 1; }
+.cta-card h2 { color: #fff; font-size: clamp(1.9rem, 4.5vw, 3rem); letter-spacing: -.8px; line-height: 1.12; max-width: 760px; margin: 0 auto 16px; }
+.cta-card p { color: #e2e8f0; max-width: 640px; margin: 0 auto 32px; font-size: 1.05rem; line-height: 1.7; }
+.cta-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+
+/* ---------- Tableau de bord ---------- */
+.dash-entete { background: linear-gradient(120deg, var(--navy), #0b4a5d); color: #fff; padding: 38px 0 44px; }
+.dash-entete .ligne { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.dash-entete h2 { color: #fff; font-size: 2rem; margin: 8px 0 6px; }
+.dash-entete p { color: #cbd5e1; max-width: 620px; }
+.dash-entete .kicker { background: rgba(6,78,59,.5); border-color: rgba(52,211,153,.4); color: #6ee7b7; }
+.maj { display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 10px 16px; font-size: .85rem; color: #e2e8f0; }
+.maj button { border: 0; background: var(--gold); color: var(--dark); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; transition: .3s; }
+.maj button:hover { transform: rotate(180deg); }
+.dashboard > * + * { margin-top: 28px; }
+.dashboard { padding: 0 0 80px; margin-top: -22px; }
+.card { background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 26px 28px; box-shadow: var(--shadow-sm); }
+.card-tete { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.card-tete h3 { font-family: var(--titre); font-weight: 800; color: var(--ink); font-size: 1.15rem; }
+.card-tete small { color: var(--muted); font-size: .82rem; display: block; margin-top: 2px; }
+
+/* filtres pratiques */
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: #fff; color: var(--ink); border-radius: 30px; padding: 9px 16px; font: 600 .86rem var(--corps); cursor: pointer; transition: .2s; }
+.pill:hover { border-color: var(--teal); color: var(--teal); }
+.pill i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.pill.actif { background: var(--navy); border-color: var(--navy); color: #fff; }
+.filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.filter-item label { display: block; font-size: .7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 7px; }
+.filter-item select, .filter-item input { width: 100%; height: 46px; border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; font: 500 .93rem var(--corps); color: var(--ink); background: #fff; transition: .2s; }
+.filter-item select { appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+.filter-item select:hover, .filter-item input:hover { border-color: var(--teal); }
+.filter-item select:focus, .filter-item input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(5,150,105,.14); }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; min-height: 34px; }
+.chips .etiquette { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 8px; background: var(--mint); color: #065f46; border-radius: 20px; padding: 6px 8px 6px 14px; font-size: .82rem; font-weight: 700; }
+.chip button { border: 0; background: rgba(6,95,70,.15); color: #065f46; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; font-size: 13px; line-height: 1; }
+.chip button:hover { background: #065f46; color: #fff; }
+.btn-reset { margin-left: auto; border: 1px solid var(--border); background: #fff; color: var(--ink); padding: 8px 16px; border-radius: 20px; font: 700 .82rem var(--corps); cursor: pointer; transition: .2s; }
+.btn-reset:hover { border-color: var(--teal); color: var(--teal); }
+.etat { font-size: .8rem; font-weight: 600; color: var(--muted); background: var(--bg); padding: 6px 12px; border-radius: 20px; }
+
+/* indicateurs */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.kpi { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 22px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden; transition: .3s; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; width: 4px; height: 100%; background: var(--teal); }
+.kpi:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.kpi-haut { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.kpi-label { font-size: .8rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+.kpi-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--mint); color: var(--teal); }
+.kpi-value { font: 900 2.1rem var(--titre); color: var(--ink); line-height: 1.05; }
+.kpi-value.texte { font-size: 1.25rem; line-height: 1.25; min-height: 2.3rem; }
+.kpi-sub { font-size: .82rem; color: var(--muted); margin-top: 8px; font-weight: 500; }
+.kpi.alerte::before { background: var(--red); } .kpi.alerte .kpi-icon { background: #fdecea; color: var(--red); } .kpi.alerte .kpi-value { color: var(--red); }
+.kpi.or::before { background: var(--gold); } .kpi.or .kpi-icon { background: #fef3c7; color: #b45309; }
+
+.grille-graphiques { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; }
+.grille-graphiques.inverse { grid-template-columns: 1.4fr 1fr; }
+.chart-wrap { position: relative; height: 320px; }
+
+/* classement */
+.onglets { display: inline-flex; background: var(--bg); border-radius: 12px; padding: 4px; }
+.onglets button { border: 0; background: transparent; padding: 8px 16px; border-radius: 9px; font: 700 .82rem var(--corps); color: var(--muted); cursor: pointer; }
+.onglets button.actif { background: #fff; color: var(--ink); box-shadow: var(--shadow-sm); }
+.classement { list-style: none; }
+.classement li { display: grid; grid-template-columns: 34px 1.3fr 2fr 44px; align-items: center; gap: 12px; padding: 10px 6px; border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 10px; transition: .2s; }
+.classement li:hover { background: #f8fafc; }
+.rang { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; background: var(--bg); color: var(--muted); }
+.classement li:nth-child(1) .rang { background: var(--gold); color: var(--dark); }
+.classement li:nth-child(2) .rang { background: #e2e8f0; color: var(--dark); }
+.classement li:nth-child(3) .rang { background: #f0d3b5; color: #6b4219; }
+.cl-nom { font-weight: 700; font-size: .9rem; color: var(--ink); line-height: 1.25; }
+.cl-nom small { display: block; font-weight: 500; color: var(--muted); font-size: .75rem; }
+.barre { height: 10px; background: var(--bg); border-radius: 10px; overflow: hidden; }
+.barre span { display: block; height: 100%; border-radius: 10px; background: linear-gradient(90deg, #059669, #34d399); transition: width .6s ease; }
+.barre.rouge span { background: linear-gradient(90deg, var(--red), #e8766a); }
+.cl-nb { font: 800 1rem var(--titre); color: var(--ink); text-align: right; }
+.voir-tout { margin-top: 14px; width: 100%; border: 1px dashed #94a3b8; background: transparent; padding: 11px; border-radius: 12px; font: 700 .85rem var(--corps); color: var(--teal); cursor: pointer; }
+.voir-tout:hover { background: var(--mint); }
+
+.carte-sombre { border-radius: 18px; overflow: hidden; background: #03141e; border: 1px solid #0f2d3d; box-shadow: 0 14px 32px rgba(3,20,30,.25); }
+#map-dashboard { width: 100%; height: 500px; background: #e5e7eb; z-index: 1; }
+#map-dashboard.sombre { background: #0a1e29; }
+#map-dashboard.sombre .leaflet-tile-pane { filter: brightness(.62) invert(1) contrast(3) hue-rotate(200deg) saturate(.3); }
+#map-dashboard.sombre .leaflet-bar a { background: rgba(3,20,30,.92); color: #e2e8f0; border-color: rgba(255,255,255,.2); }
+#map-dashboard.sombre .leaflet-bar a:hover { background: #059669; color: #fff; }
+#map-dashboard.sombre .leaflet-control-attribution { background: rgba(3,20,30,.75); color: #94a3b8; }
+#map-dashboard.sombre .leaflet-control-attribution a { color: #6ee7b7; }
+.btn-fond-dash { background: #fff; border: 0; border-radius: 10px; padding: 9px 14px; font: 700 .82rem var(--corps); color: #065f46; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.3); transition: .2s; }
+.btn-fond-dash:hover { background: #d1fae5; }
+.dash-legende { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 13px 18px; background: linear-gradient(90deg, #03141e, #061d28); color: #e2e8f0; font-size: .8rem; font-weight: 600; }
+.dash-legende span { display: inline-flex; align-items: center; gap: 7px; }
+.dash-legende i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 2px rgba(255,255,255,.2); }
+.dash-legende b { color: #6ee7b7; }
+.popup-sombre .leaflet-popup-content-wrapper { background: #061d28; color: #f8fafc; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); box-shadow: 0 20px 35px -8px rgba(0,0,0,.6); }
+.popup-sombre .leaflet-popup-tip { background: #061d28; }
+.popup-sombre .leaflet-popup-content { margin: 12px 14px; line-height: 1.5; font-size: .85rem; }
+.popup-sombre .leaflet-popup-close-button { color: #cbd5e1; }
+.popup-sombre b { font-family: var(--titre); font-size: .95rem; }
+.popup-sombre .pp-type { display: inline-block; padding: 2px 9px; border-radius: 6px; font-size: .66rem; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 5px; border: 1px solid; }
+.popup-sombre .pp-info { color: #cbd5e1; font-size: .78rem; }
+.popup-sombre a.pp-lien { display: inline-block; margin-top: 8px; padding: 6px 12px; background: #059669; color: #fff; border-radius: 8px; font-size: .75rem; font-weight: 800; }
+.marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background-color: rgba(16,185,129,.35); }
+.marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background-color: #059669; color: #fff; font: 800 12px var(--corps); border: 2px solid #fff; }
+.table-wrap { overflow: auto; max-height: 420px; border: 1px solid var(--border); border-radius: 14px; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th { background: #f1f5f9; color: var(--muted); font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 14px 16px; position: sticky; top: 0; z-index: 2; }
+td { padding: 13px 16px; border-top: 1px solid var(--border); font-size: .9rem; }
+tbody tr { cursor: pointer; transition: .15s; }
+tbody tr:hover td { background: #f8fafc; }
+.badge-type { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: .85rem; }
+.badge-type i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.btn-dl { display: inline-flex; align-items: center; gap: 8px; border: 0; background: var(--teal); color: #fff; padding: 11px 20px; border-radius: 12px; font: 700 .88rem var(--corps); cursor: pointer; transition: .25s; }
+.btn-dl:hover { background: var(--navy); transform: translateY(-2px); }
+
+/* ---------- Documentation ---------- */
+.doc-entete { background: linear-gradient(120deg, var(--navy), #0b4a5d); color: #fff; padding: 48px 0; }
+.doc-entete h2 { color: #fff; font-size: 2.1rem; margin: 8px 0; }
+.doc-entete p { color: #cbd5e1; max-width: 680px; }
+.doc-entete .kicker { background: rgba(6,78,59,.5); border-color: rgba(52,211,153,.4); color: #6ee7b7; }
+.doc-layout { display: grid; grid-template-columns: 240px 1fr; gap: 40px; padding: 44px 0 80px; align-items: start; }
+.doc-menu { position: sticky; top: 100px; background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: var(--shadow-sm); }
+.doc-menu a { display: block; padding: 9px 12px; border-radius: 10px; font-size: .88rem; font-weight: 600; color: var(--muted); transition: .2s; }
+.doc-menu a:hover { background: var(--mint); color: #047857; }
+.doc-menu button { width: 100%; margin-top: 12px; }
+.doc-corps section { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 30px 34px; margin-bottom: 22px; box-shadow: var(--shadow-sm); }
+.doc-corps h3 { font-family: var(--titre); font-weight: 800; color: var(--ink); font-size: 1.35rem; margin-bottom: 14px; }
+.doc-corps h4 { color: var(--blue); margin: 20px 0 8px; font-family: var(--titre); font-weight: 700; font-size: 1rem; }
+.doc-corps p, .doc-corps li { color: #334155; line-height: 1.75; font-size: .96rem; }
+.doc-corps ul { padding-left: 22px; margin: 8px 0; }
+.doc-corps table { margin: 10px 0; font-size: .88rem; border: 1px solid var(--border); }
+.doc-corps td, .doc-corps th { position: static; padding: 9px 12px; }
+pre { background: #0b2230; color: #d9ecf1; padding: 16px 18px; border-radius: 12px; overflow-x: auto; font: .82rem/1.6 Consolas, 'Courier New', monospace; margin: 10px 0 14px; }
+code { font-family: Consolas, 'Courier New', monospace; font-size: .86em; background: #e2e8f0; padding: 2px 6px; border-radius: 5px; color: #0b4a5d; }
+pre code { background: none; padding: 0; color: inherit; }
+.note { background: #fffbeb; border-left: 4px solid var(--gold); padding: 12px 16px; border-radius: 8px; margin: 12px 0; font-size: .92rem; }
+
+/* ---------- Pied de page ---------- */
+footer { background: #020e16; color: #94a3b8; padding: 38px 0; font-size: .9rem; border-top: 1px solid rgba(255,255,255,.12); }
+.footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+.footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
+.footer-links a { transition: .2s; font-weight: 500; cursor: pointer; }
+.footer-links a:hover { color: #6ee7b7; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .hero-inner, .presentation, .grille-graphiques, .grille-graphiques.inverse, .doc-layout { grid-template-columns: 1fr; }
+  .hero-inner { text-align: center; padding: 50px 0 110px; }
+  .hero-copy { margin: 0 auto; } .hero-actions, .hero-mini { justify-content: center; }
+  .grille4, .grille4.grille5, .tech-grid, .kpis, .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .grille5 .obj:last-child { grid-column: 1 / -1; }
+  .grille3 { grid-template-columns: repeat(2, 1fr); }
+  .filter-grid { grid-template-columns: repeat(2, 1fr); }
+  .doc-menu { position: static; }
+}
+@media (max-width: 768px) {
+  .menu-toggle { display: block; }
+  .nav-links { display: none; position: absolute; top: 76px; left: 0; right: 0; background: #fff; padding: 22px; flex-direction: column; align-items: stretch; gap: 10px; box-shadow: 0 10px 20px rgba(0,0,0,.06); border-bottom: 1px solid var(--border); }
+  .nav-links.open { display: flex; }
+  .nav-links .explore { margin-left: 0; text-align: center; }
+  .grille4, .grille4.grille5, .tech-grid, .kpis, .grille3, .filter-grid, .stats-grid { grid-template-columns: 1fr; }
+  .classement li { grid-template-columns: 30px 1fr 40px; } .classement .barre { display: none; }
+  .cta-card { padding: 50px 22px; }
+  .carte-flottante { flex-direction: column; align-items: flex-start; }
+}
+
+
+/* ---------- Pharmacies de garde ---------- */
+.garde-home { padding: 56px 0 0; }
+.garde-card { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; border-radius: 26px; padding: 28px 32px; color: #fff; border: 1px solid rgba(255,255,255,.18); box-shadow: var(--shadow-lg);
+  background: linear-gradient(120deg, #03141e 0%, #0b4a5d 70%, #065f46 100%); position: relative; overflow: hidden; }
+.garde-card::after { content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; background: rgba(251,191,36,.12); border-radius: 50%; filter: blur(50px); pointer-events: none; }
+.gh-ico { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: rgba(251,191,36,.18); color: var(--gold); border: 1px solid rgba(251,191,36,.45); font-size: 1.9rem; flex-shrink: 0; }
+.gh-txt { flex: 1; min-width: 240px; position: relative; z-index: 1; }
+.gh-txt h3 { font-family: var(--titre); font-weight: 900; font-size: 1.45rem; margin: 8px 0 4px; }
+.gh-txt p { color: #cbd5e1; font-size: .95rem; }
+.gh-noms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.gh-noms span { font-size: .78rem; font-weight: 700; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); padding: 5px 12px; border-radius: 20px; }
+.gh-actions { position: relative; z-index: 1; }
+.live-pill { display: inline-flex; align-items: center; gap: 7px; padding: 3px 12px; border-radius: 20px; background: rgba(16,185,129,.22); color: #6ee7b7; font-weight: 800; font-size: .68rem; letter-spacing: .6px; text-transform: uppercase; border: 1px solid rgba(52,211,153,.4); }
+.live-pill i { width: 6px; height: 6px; border-radius: 50%; background: #34d399; animation: clignote 1.6s infinite; }
+.garde-barre { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.garde-grille { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; align-items: start; }
+.garde-liste { display: flex; flex-direction: column; gap: 14px; max-height: 620px; overflow-y: auto; padding: 2px 4px 2px 2px; }
+.garde-carte { padding: 14px; position: sticky; top: 100px; }
+#map-garde { height: 560px; background: #e5e7eb; z-index: 1; border-radius: 16px; }
+.g-item { background: #fff; border: 1px solid var(--border); border-left: 5px solid #16a34a; border-radius: 16px; padding: 16px 18px; box-shadow: var(--shadow-sm); transition: .25s; }
+.g-item:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.g-haut { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.g-badge { background: #dcfce7; color: #166534; font-size: .68rem; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; padding: 3px 10px; border-radius: 20px; border: 1px solid #86efac; }
+.g-dist { font: 800 .95rem var(--titre); color: #0369a1; }
+.g-item h4 { font-family: var(--titre); font-weight: 800; font-size: 1.05rem; color: var(--ink); }
+.g-item p { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+.g-item .g-fin { color: #92400e; font-weight: 600; margin-top: 8px; }
+.g-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.g-btns a, .g-btns button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; font: 700 .78rem var(--corps); border: 1px solid var(--border); background: #fff; color: var(--ink); cursor: pointer; transition: .2s; }
+.g-btns a:hover, .g-btns button:hover { border-color: var(--teal); color: var(--teal); }
+.g-btns .g-tel { background: var(--teal); border-color: var(--teal); color: #fff; }
+.g-btns .g-tel:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+.g-vide { background: #fff; border: 1px dashed #94a3b8; border-radius: 16px; padding: 30px 22px; text-align: center; color: var(--muted); }
+.g-vide b { display: block; color: var(--ink); font: 800 1.05rem var(--titre); margin-bottom: 6px; }
+.ma-position { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,.25); }
+@media (max-width: 1024px) { .garde-grille { grid-template-columns: 1fr; } .garde-carte { position: static; } .garde-liste { max-height: none; } }
+@media (max-width: 768px) { .garde-card { padding: 22px; } #map-garde { height: 380px; } }
+
+
+/* ---------- Actualités sanitaires ---------- */
+.actus-grille { display:flex; flex-wrap:wrap; justify-content:center; gap:22px; }
+.actus-grille > .actu { flex:1 1 320px; max-width:560px; }
+.actu { background:#fff; border:1px solid var(--border); border-top:5px solid var(--c,#059669); border-radius:20px; padding:22px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:10px; transition:.25s; }
+.actu:hover { transform:translateY(-5px); box-shadow:var(--shadow-md); }
+.actu .cat { align-self:flex-start; font-size:.68rem; font-weight:800; letter-spacing:.6px; text-transform:uppercase; padding:4px 11px; border-radius:20px; color:var(--c); background:color-mix(in srgb, var(--c) 14%, white); }
+.actu h3 { font:800 1.1rem var(--titre); line-height:1.25; }
+.actu p { color:#334155; font-size:.92rem; line-height:1.6; }
+.actu small { margin-top:auto; color:var(--muted); font-weight:600; }
+
+/* ---------- Menu déroulant « Signalement » ---------- */
+.nav-links > a, .nav-dd-btn { padding: 9px 11px; }
+.nav-dd { position: relative; }
+.nav-dd-btn { border: 0; background: transparent; font: 600 .9rem var(--corps); color: #334155; border-radius: 12px; cursor: pointer; transition: .25s; display: inline-flex; align-items: center; gap: 5px; }
+.nav-dd-btn:hover, .nav-dd.open .nav-dd-btn { color: #047857; background: #f1f5f9; }
+.nav-dd-btn.active { color: #065f46; background: #d1fae5; font-weight: 700; box-shadow: inset 0 0 0 1px #a7f3d0; }
+.nav-dd-btn .chev { font-size: .75rem; transition: transform .2s; }
+.nav-dd.open .chev, .nav-dd:hover .chev { transform: rotate(180deg); }
+.nav-dd-menu { display: none; position: absolute; top: 100%; right: 0; min-width: 220px; background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 8px; box-shadow: var(--shadow-lg); z-index: 1100; }
+.nav-dd:hover .nav-dd-menu, .nav-dd.open .nav-dd-menu { display: block; animation: apparition .2s ease; }
+.nav-dd-menu a { display: block; font-size: .9rem; font-weight: 600; padding: 10px 14px; border-radius: 11px; color: var(--ink); transition: .2s; }
+.nav-dd-menu a:hover { background: var(--mint); }
+.nav-dd-menu a .ic { color: var(--teal); margin-top: 2px; font-size: 1.1rem; }
+.nav-dd-menu a b { display: block; font-size: .88rem; font-weight: 700; }
+.nav-dd-menu a small { display: block; color: var(--muted); font-size: .76rem; font-weight: 500; }
+@media (max-width: 1180px) { .nav-links > a, .nav-dd-btn { font-size: .84rem; padding: 9px 8px; } .nav-links .explore { padding: 10px 16px; } }
+@media (max-width: 768px) {
+  .nav-links > a, .nav-dd-btn { font-size: .95rem; padding: 11px 14px; }
+  .nav-dd-btn { width: 100%; justify-content: space-between; }
+  .nav-dd-menu { position: static; min-width: 0; box-shadow: none; border: 0; padding: 4px 0 0 10px; background: transparent; }
+  .nav-dd:hover .nav-dd-menu { display: none; }
+  .nav-dd.open .nav-dd-menu { display: block; }
+}
+
+/* ---------- Analyse spatiale ---------- */
+.an-desc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: var(--bg); border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; font-size: .9rem; color: var(--muted); }
+.an-desc b { color: var(--ink); font-family: var(--titre); }
+.an-fn { font: 700 .72rem Consolas, 'Courier New', monospace; background: #0b2230; color: #6ee7b7; padding: 4px 10px; border-radius: 8px; }
+.an-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: end; }
+.an-params .btn { height: 46px; padding: 0 20px; font-size: .88rem; }
+.an-point { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; height: 46px; }
+.an-point span { font-size: .82rem; color: var(--muted); font-weight: 600; }
+.an-point button { border: 1px solid var(--border); background: #fff; border-radius: 10px; padding: 8px 12px; font: 700 .8rem var(--corps); cursor: pointer; color: var(--teal); }
+.an-point button:hover { border-color: var(--teal); }
+.an-grille { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
+.an-cartecard { padding: 14px; position: sticky; top: 100px; }
+#map-analyse { height: 560px; background: #e5e7eb; z-index: 1; }
+.an-resultats { max-height: 560px; overflow-y: auto; }
+.an-liste { list-style: none; }
+.an-liste li { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 12px; padding: 10px 6px; border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 10px; transition: .2s; }
+.an-liste li:hover { background: #f8fafc; }
+.an-rang { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .78rem; background: var(--bg); color: var(--muted); }
+.an-nom b { display: block; font-size: .9rem; color: var(--ink); line-height: 1.25; }
+.an-nom small { color: var(--muted); font-size: .76rem; }
+.an-val { font: 800 .95rem var(--titre); color: var(--ink); text-align: right; }
+.an-table { width: 100%; font-size: .84rem; }
+.an-table th, .an-table td { padding: 8px 8px; text-align: center; }
+.an-table th:first-child, .an-table td:first-child { text-align: left; }
+.an-table th { position: static; }
+.an-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 14px; padding: 18px; font-weight: 600; }
+@media (max-width: 1024px) { .an-grille { grid-template-columns: 1fr; } .an-cartecard { position: static; } .an-resultats { max-height: none; } }
+@media (max-width: 768px) { #map-analyse { height: 400px; } }
+
+/* ---------- Impression : seule la documentation est imprimée ---------- */
+@media print {
+  header, footer, .topbar, .doc-menu, .doc-entete .btn, .no-print { display: none !important; }
+  body { background: #fff; }
+  .view { display: none !important; }
+  #view-documentation { display: block !important; }
+  .doc-layout { display: block; padding: 0; }
+  .doc-entete { background: #fff; color: #000; padding: 0 0 12px; }
+  .doc-entete h2, .doc-entete p, .doc-entete .kicker { color: #000; background: none; border: 0; }
+  .doc-corps section { box-shadow: none; break-inside: avoid-page; border: 1px solid #ccc; }
+  pre { background: #f2f2f2; color: #000; white-space: pre-wrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- Icônes -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3 3 0 000-6h-4a3 3 0 010-6h6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 13v4M8 20h8M10 17h4"/></symbol>
+  <symbol id="i-density" viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></symbol>
+</svg>
+
+<!-- Bandeau supérieur -->
+
+
+<header>
+  <div class="container nav">
+    <a href="#accueil" class="logo" onclick="aller('accueil'); return false;">
+      <img src="images/logo.png" alt="Logo Santé Thiès" style="height: 46px; width: auto; max-width: 60px; object-fit: contain; border-radius: 10px; margin-right: 12px;">
+      <span>SANTÉ <em>THIÈS</em><small>Géoportail sanitaire · Sénégal</small></span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+    <nav class="nav-links" id="navLinks">
+      <a href="#accueil" class="nav-item active" data-target="accueil">Accueil</a>
+      <div class="nav-dd">
+        <button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Carte</button>
+        <div class="nav-dd-menu" role="menu">
+          <a href="index.html" role="menuitem">Carte interactive</a>
+          <a href="#garde" class="nav-item" data-target="garde" role="menuitem">Pharmacies de garde</a>
+          
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Analyses</button>
+        <div class="nav-dd-menu" role="menu">
+          <a href="#dashboard" class="nav-item" data-target="dashboard" role="menuitem">Tableau de bord</a>
+          <a href="#analyse" class="nav-item" data-target="analyse" role="menuitem">Analyse spatiale</a>
+          <a href="specialites.php" role="menuitem">Horaires et spécialités</a>
+        </div>
+      </div>
+      <div class="nav-dd">
+        <button type="button" class="nav-dd-btn" aria-haspopup="true" aria-expanded="false">Signalement</button>
+        <div class="nav-dd-menu" role="menu">
+          <a href="signaler.php" role="menuitem">Signaler un problème</a>
+          <a href="suivi.php" role="menuitem">Suivi des signalements</a>
+        </div>
+      </div>
+      <a href="actualites.php">Actualités</a>
+      <a href="apropos.php">À propos</a>
+      <a href="contact.php">Contact</a>
+      <a href="login.php" class="explore">Connexion →</a>
+    </nav>
+  </div>
+    <script src="js/theme.js"></script>
+
+</header>
+
+<main>
+
+<!-- ======================= VUE 1 : ACCUEIL ======================= -->
+<div id="view-accueil" class="view active">
+
+  <section class="hero">
+    <div class="container hero-inner">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Géoportail sanitaire · Santé  Thiès</div>
+        <h1>Cartographie interactive et analyse de l’accessibilité aux services de santé à <span>Thiès</span></h1>
+        <p class="hero-copy">
+          Un système d'information géographique pour localiser, consulter et analyser les hôpitaux, centres de santé,
+          postes de santé, cliniques et pharmacies de la ville, et repérer les quartiers les moins bien équipés.
+        </p>
+        <div class="hero-actions">
+          <a href="index.html" class="btn btn-gold"><svg class="ic"><use href="#i-map"/></svg> Explorer la carte interactive</a>
+          <button class="btn btn-border" onclick="aller('dashboard')"><svg class="ic"><use href="#i-chart"/></svg> Tableau de bord</button>
+          
+        </div>
+        <div class="hero-mini">
+          <span>PostgreSQL / PostGIS</span><span>API PHP · PDO</span><span>Leaflet</span><span>GeoJSON</span>
+        </div>
+      </div>
+    </div>
+    <!-- Photo de fond facultative : images/thies-ville.jpg (citer la source dans la documentation) -->
+  </section>
+
+  <div class="container stats">
+    <div class="stats-grid">
+      <div class="stat"><span class="stat-icon"><svg class="ic"><use href="#i-building"/></svg></span>
+        <strong id="s-structures" data-count="176">0</strong><b>Structures sanitaires</b><small>Hôpitaux, centres, postes, cliniques et pharmacies</small></div>
+      <div class="stat"><span class="stat-icon"><svg class="ic"><use href="#i-grid"/></svg></span>
+        <strong id="s-quartiers" data-count="68">0</strong><b>Quartiers</b><small>Découpage officiel en polygones</small></div>
+      <div class="stat"><span class="stat-icon"><svg class="ic"><use href="#i-pin"/></svg></span>
+        <strong id="s-communes" data-count="3">0</strong><b>Communes</b><small>Couvertes par le géoportail</small></div>
+      <div class="stat"><span class="stat-icon"><svg class="ic"><use href="#i-layers"/></svg></span>
+        <strong id="s-types" data-count="5">0</strong><b>Types de structures</b><small>Catégories affichées sur la carte</small></div>
+    </div>
+  </div>
+
+  <!-- Bandeau : pharmacies de garde en direct -->
+  <section class="garde-home">
+    <div class="container">
+      <div class="garde-card reveal">
+        <div class="gh-ico"><svg class="ic"><use href="#i-moon"/></svg></div>
+        <div class="gh-txt">
+          <span class="live-pill"><i></i> En direct</span>
+          <h3 id="gh-titre">Pharmacies de garde</h3>
+          <p id="gh-sous">Chargement…</p>
+          <div class="gh-noms" id="gh-noms"></div>
+        </div>
+        <div class="gh-actions">
+          <button class="btn btn-gold" onclick="aller('garde')"><svg class="ic"><use href="#i-moon"/></svg> Voir les pharmacies de garde</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dernières actualités sanitaires -->
+  <section class="bloc" id="actus-home" style="padding-bottom:0">
+    <div class="container">
+      <div class="section-title reveal">
+        <span class="kicker">Actualités</span>
+        <h2>Informations et campagnes de santé</h2>
+        <p class="lead">Vaccination, dépistage, sensibilisation : restez informé des actions près de chez vous.</p>
+      </div>
+      <div class="actus-grille" id="actus-home-liste"></div>
+      <div style="text-align:center;margin-top:26px"><a href="actualites.php" class="btn btn-navy">Toutes les actualités →</a></div>
+    </div>
+  </section>
+
+  <!-- Présentation du projet -->
+  <section class="bloc">
+    <div class="container presentation">
+      <div class="reveal">
+        <span class="kicker">Le projet</span>
+        <h2>Comprendre où se trouvent les soins</h2>
+        <p>À Thiès, l'offre de soins est inégalement répartie : certains quartiers concentrent cliniques et pharmacies, d'autres manquent de structures de base. Cet outil permet de mesurer ces écarts.</p>
+        <p>Les données (quartiers et structures) sont stockées dans <strong>PostgreSQL / PostGIS</strong>, exposées en GeoJSON par une API <strong>PHP</strong> et affichées avec <strong>Leaflet</strong>.</p>
+        <ul class="liste-coches">
+          <li><svg class="ic"><use href="#i-check"/></svg> 68 quartiers et 176 structures sanitaires</li>
+          <li><svg class="ic"><use href="#i-check"/></svg> Analyses spatiales calculées par PostGIS</li>
+          <li><svg class="ic"><use href="#i-check"/></svg> Ajout de structures réservé aux utilisateurs connectés</li>
+        </ul>
+      </div>
+      <div class="archi reveal">
+        <div class="archi-titre">Architecture de l'application</div>
+        <div class="couche c1"><svg class="ic"><use href="#i-window"/></svg><div><b>Interface web</b><small>HTML · CSS · JavaScript · Leaflet · Chart.js</small></div></div>
+        <div class="flux">requêtes AJAX · JSON / GeoJSON</div>
+        <div class="couche c2"><svg class="ic"><use href="#i-server"/></svg><div><b>API PHP</b><small>PDO · requêtes préparées · sessions sécurisées</small></div></div>
+        <div class="flux">SQL spatial · ST_AsGeoJSON()</div>
+        <div class="couche c3"><svg class="ic"><use href="#i-db"/></svg><div><b>PostgreSQL + PostGIS</b><small>quartiers · structures sanitaires · utilisateurs</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Objectifs du géoportail -->
+  <section class="bloc objectifs">
+    <div class="container">
+      <div class="section-title reveal">
+        <span class="kicker">Objectifs du géoportail</span>
+        <h2>Ce que ce géoportail permet de faire</h2>
+        <p class="lead">Cinq objectifs guident la conception de l'outil, de la carte au tableau de bord.</p>
+      </div>
+      <div class="grille4 grille5">
+        <div class="obj reveal"><span class="num">01</span><div class="pastille"><svg class="ic"><use href="#i-pin"/></svg></div>
+          <h3>Localiser</h3><p>Situer précisément chaque hôpital, centre de santé, poste de santé, clinique et pharmacie, avec ses informations.</p></div>
+        <div class="obj reveal"><span class="num">02</span><div class="pastille"><svg class="ic"><use href="#i-search"/></svg></div>
+          <h3>Explorer et filtrer</h3><p>Filtrer par type, commune, quartier et milieu pour trouver rapidement les structures d'une zone.</p></div>
+        <div class="obj reveal"><span class="num">03</span><div class="pastille"><svg class="ic"><use href="#i-alert"/></svg></div>
+          <h3>Repérer les écarts</h3><p>Comparer les quartiers et identifier ceux qui sont faiblement ou pas du tout équipés.</p></div>
+        <div class="obj reveal"><span class="num">04</span><div class="pastille"><svg class="ic"><use href="#i-target"/></svg></div>
+          <h3>Aider à décider</h3><p>Disposer d'indicateurs, de classements et d'exports pour orienter les choix d'implantation.</p></div>
+        <div class="obj reveal"><span class="num">05</span><div class="pastille"><svg class="ic"><use href="#i-flag"/></svg></div>
+          <h3>Signaler un problème</h3><p>Signaler une position erronée, une structure fermée ou une information manquante depuis la carte, puis suivre le traitement de son signalement.</p>
+          <a class="lien-obj" href="signaler.php">Signaler un problème →</a> &nbsp;·&nbsp; <a class="lien-obj" href="suivi.php">Suivre un signalement →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fonctionnalités -->
+  <section class="bloc">
+    <div class="container">
+      <div class="section-title reveal">
+        <span class="kicker">Fonctionnalités</span>
+        <h2>Un outil complet, de la carte à l'analyse</h2>
+      </div>
+      <div class="grille3">
+        <div class="fonction reveal"><div class="pastille"><svg class="ic"><use href="#i-map"/></svg></div><div><h4>Carte interactive</h4><p>Quartiers colorés selon leur nombre de structures, marqueurs par type, popups, légende, échelle et mesure.</p></div></div>
+        <div class="fonction reveal"><div class="pastille"><svg class="ic"><use href="#i-search"/></svg></div><div><h4>Filtres dynamiques</h4><p>Type, commune, quartier, milieu : la carte et le compteur se mettent à jour instantanément.</p></div></div>
+        <div class="fonction reveal"><div class="pastille"><svg class="ic"><use href="#i-target"/></svg></div><div><h4>Analyses spatiales</h4><p>Quartiers sans structure, recherche dans un rayon, structures les plus proches de votre position.</p></div></div>
+        <div class="fonction reveal"><div class="pastille"><svg class="ic"><use href="#i-route"/></svg></div><div><h4>Itinéraire</h4><p>Calcul du trajet vers une structure et ouverture directe dans Google Maps.</p></div></div>
+        <div class="fonction reveal"><div class="pastille"><svg class="ic"><use href="#i-chart"/></svg></div><div><h4>Tableau de bord</h4><p>Indicateurs, graphiques par type et par commune, classement des quartiers, export CSV.</p></div></div>
+        <div class="fonction reveal"><div class="pastille"><svg class="ic"><use href="#i-lock"/></svg></div><div><h4>Accès contrôlé</h4><p>Connexion sécurisée pour ajouter, modifier ou désactiver des structures.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Technologies -->
+  <section class="bloc tech-bande">
+    <div class="container">
+      <div class="section-title reveal">
+        <span class="kicker">Technologies</span>
+        <h2>Les outils qui font tourner le projet</h2>
+      </div>
+      <div class="tech-grid">
+        <div class="tech reveal"><svg class="ic"><use href="#i-map"/></svg><h3>Leaflet</h3><p>Cartographie interactive côté client : couches, popups, contrôles et plugins.</p></div>
+        <div class="tech reveal"><svg class="ic"><use href="#i-db"/></svg><h3>PostGIS</h3><p>Le moteur spatial : relations quartiers / structures, distances et rayons de recherche.</p></div>
+        <div class="tech reveal"><svg class="ic"><use href="#i-shield"/></svg><h3>PHP &amp; PDO</h3><p>Des API sécurisées avec requêtes préparées, qui renvoient du JSON et du GeoJSON.</p></div>
+        <div class="tech reveal"><svg class="ic"><use href="#i-chart"/></svg><h3>Chart.js</h3><p>Graphiques du tableau de bord : répartition par type, par commune, couverture.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Appel à l'action -->
+  <section class="cta-section">
+    <div class="container">
+      <div class="cta-card reveal">
+        <h2>Prêt à explorer la carte sanitaire de Thiès ?</h2>
+        <p>Ouvrez la carte interactive : filtres par type, commune, quartier et milieu, analyses spatiales (rayon, structures les plus proches, quartiers sans structure) et calcul d'itinéraire.</p>
+        <div class="cta-actions">
+          <a href="index.html" class="btn btn-gold"><svg class="ic"><use href="#i-map"/></svg> Lancer la carte interactive</a>
+          <button class="btn btn-border" onclick="aller('dashboard')"><svg class="ic"><use href="#i-chart"/></svg> Ouvrir le tableau de bord</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= VUE 2 : TABLEAU DE BORD ======================= -->
+<div id="view-dashboard" class="view">
+  <div class="dash-entete">
+    <div class="container ligne">
+      <div>
+        <span class="kicker">Tableau de bord</span>
+        <h2>Statistiques &amp; analyse spatiale</h2>
+        <p>Filtrez les données : indicateurs, graphiques, classement et carte se recalculent en temps réel.</p>
+      </div>
+      <div class="maj">
+        <svg class="ic"><use href="#i-clock"/></svg>
+        <span>Dernière actualisation : <b id="maj-date">—</b></span>
+        <button id="btn-refresh" title="Actualiser les données" aria-label="Actualiser"><svg class="ic"><use href="#i-refresh"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container dashboard">
+
+    <!-- Filtres -->
+    <div class="card">
+      <div class="card-tete">
+        <div><h3>Filtres</h3><small>Un clic sur un type, ou choisissez une zone : les résultats s'actualisent seuls.</small></div>
+        <span class="etat" id="etat">Initialisation…</span>
+      </div>
+      <div class="pills" id="pills-type"></div>
+      <div class="filter-grid">
+        <div class="filter-item"><label for="f-commune">Commune</label><select id="f-commune"><option value="*">Toutes les communes</option></select></div>
+        <div class="filter-item"><label for="f-quartier">Quartier</label><select id="f-quartier"><option value="*">Tous les quartiers</option></select></div>
+        <div class="filter-item"><label for="f-milieu">Milieu</label><select id="f-milieu"><option value="*">Tous les milieux</option></select></div>
+        <div class="filter-item"><label for="f-nom">Nom de la structure</label><input type="text" id="f-nom" placeholder="Ex : Pharmacie, Hôpital…"></div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <!-- Indicateurs -->
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-haut"><span class="kpi-label">Structures</span><span class="kpi-icon"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+        <div class="kpi-value" id="k-structures">—</div><div class="kpi-sub" id="k-structures-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-haut"><span class="kpi-label">Quartiers couverts</span><span class="kpi-icon"><svg class="ic"><use href="#i-check"/></svg></span></div>
+        <div class="kpi-value" id="k-couverts">—</div><div class="kpi-sub" id="k-couverts-sub">&nbsp;</div></div>
+      <div class="kpi alerte"><div class="kpi-haut"><span class="kpi-label">Sans structure</span><span class="kpi-icon"><svg class="ic"><use href="#i-alert"/></svg></span></div>
+        <div class="kpi-value" id="k-sans">—</div><div class="kpi-sub" id="k-sans-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-haut"><span class="kpi-label">Moyenne / quartier</span><span class="kpi-icon"><svg class="ic"><use href="#i-chart"/></svg></span></div>
+        <div class="kpi-value" id="k-moyenne">—</div><div class="kpi-sub" id="k-moyenne-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-haut"><span class="kpi-label">Densité</span><span class="kpi-icon"><svg class="ic"><use href="#i-density"/></svg></span></div>
+        <div class="kpi-value" id="k-densite">—</div><div class="kpi-sub" id="k-densite-sub">&nbsp;</div></div>
+      <div class="kpi or"><div class="kpi-haut"><span class="kpi-label">Mieux équipé</span><span class="kpi-icon"><svg class="ic"><use href="#i-trophy"/></svg></span></div>
+        <div class="kpi-value texte" id="k-max">—</div><div class="kpi-sub" id="k-max-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-haut"><span class="kpi-label">Type dominant</span><span class="kpi-icon"><svg class="ic"><use href="#i-layers"/></svg></span></div>
+        <div class="kpi-value texte" id="k-type">—</div><div class="kpi-sub" id="k-type-sub">&nbsp;</div></div>
+      <div class="kpi"><div class="kpi-haut"><span class="kpi-label">Communes</span><span class="kpi-icon"><svg class="ic"><use href="#i-pin"/></svg></span></div>
+        <div class="kpi-value" id="k-communes">—</div><div class="kpi-sub" id="k-communes-sub">&nbsp;</div></div>
+    </div>
+
+    <!-- Graphiques : type et commune -->
+    <div class="grille-graphiques">
+      <div class="card">
+        <div class="card-tete"><div><h3>Répartition par type</h3><small>Part de chaque catégorie de structure</small></div></div>
+        <div class="chart-wrap"><canvas id="chart-type"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-tete"><div><h3>Structures par commune</h3><small>Nombre de structures, détaillé par type</small></div></div>
+        <div class="chart-wrap"><canvas id="chart-commune"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Classement et couverture -->
+    <div class="grille-graphiques inverse">
+      <div class="card">
+        <div class="card-tete">
+          <div><h3>Classement des quartiers</h3><small>Cliquez sur un quartier pour le sélectionner</small></div>
+          <div class="onglets">
+            <button id="tab-top" class="actif">Mieux équipés</button>
+            <button id="tab-bas">Moins équipés</button>
+          </div>
+        </div>
+        <ol class="classement" id="classement"></ol>
+        <button class="voir-tout" id="voir-tout">Voir tout le classement</button>
+      </div>
+      <div class="card">
+        <div class="card-tete"><div><h3>Couverture territoriale</h3><small>Niveau d'équipement des quartiers</small></div></div>
+        <div class="chart-wrap"><canvas id="chart-couverture"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Carte -->
+    <div class="card">
+      <div class="card-tete"><div><h3>Carte des structures filtrées</h3><small>Cliquez sur une ligne du tableau pour la retrouver sur la carte</small></div></div>
+      <div class="carte-sombre">
+        <div id="map-dashboard" class="sombre"></div>
+        <div class="dash-legende" id="dash-legende"></div>
+      </div>
+    </div>
+
+    <!-- Tableau -->
+    <div class="card">
+      <div class="card-tete">
+        <div><h3>Tableau détaillé des structures</h3><small id="table-compte">—</small></div>
+        <button class="btn-dl" id="export-csv"><svg class="ic"><use href="#i-download"/></svg> Télécharger le CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table id="table-structures">
+          <thead><tr><th>Nom</th><th>Type</th><th>Quartier</th><th>Commune</th><th>Milieu</th><th>Latitude</th><th>Longitude</th></tr></thead>
+          <tbody><tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">Chargement des données…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= VUE : ANALYSE SPATIALE ======================= -->
+<div id="view-analyse" class="view">
+  <div class="dash-entete">
+    <div class="container ligne">
+      <div>
+        <span class="kicker">PostGIS</span>
+        <h2>Analyse spatiale</h2>
+        <p>Relations entre les quartiers (polygones) et les structures sanitaires (points) : comptages, quartiers non équipés, rayons de recherche, proximité et zones prioritaires.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="container dashboard">
+    <div class="card">
+      <div class="card-tete">
+        <div><h3>Choisir une analyse</h3><small>Sélectionnez une analyse : la carte et les résultats se mettent à jour.</small></div>
+        <span class="etat" id="an-etat">Prêt</span>
+      </div>
+      <div class="pills" id="an-pills"></div>
+      <div class="an-desc" id="an-desc"></div>
+      <div class="an-params" id="an-params"></div>
+    </div>
+
+    <div class="an-grille">
+      <div class="card an-cartecard">
+        <div class="carte-sombre">
+          <div id="map-analyse"></div>
+          <div class="dash-legende" id="an-legende"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-tete"><div><h3>Résultats</h3><small id="an-resume">Chargement…</small></div></div>
+        <div id="an-resultats" class="an-resultats"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= VUE : PHARMACIES DE GARDE ======================= -->
+<div id="view-garde" class="view">
+  <div class="dash-entete">
+    <div class="container ligne">
+      <div>
+        <span class="kicker">Service public</span>
+        <h2>Pharmacies de garde à Thiès</h2>
+        <p>Les pharmacies ouvertes en ce moment, calculées en temps réel. Trouvez la plus proche de vous et lancez l'itinéraire.</p>
+      </div>
+      <div class="maj">
+        <svg class="ic"><use href="#i-clock"/></svg>
+        <span>Actualisé à : <b id="garde-maj">—</b></span>
+        <button id="btn-garde-refresh" title="Actualiser" aria-label="Actualiser"><svg class="ic"><use href="#i-refresh"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container dashboard">
+    <div class="card">
+      <div class="card-tete">
+        <div><h3>Trouver une pharmacie de garde</h3><small>Autorisez la géolocalisation pour trier les pharmacies par distance (PostGIS · ST_Distance).</small></div>
+        <span class="etat" id="garde-etat">Chargement…</span>
+      </div>
+      <div class="garde-barre">
+        <button class="btn btn-navy" id="btn-garde-loc"><svg class="ic"><use href="#i-target"/></svg> Les plus proches de moi</button>
+        <button class="btn-reset" id="btn-garde-reset" style="display:none;margin-left:0">↺ Retirer ma position</button>
+      </div>
+    </div>
+
+    <div class="garde-grille">
+      <div class="garde-liste" id="garde-liste"></div>
+      <div class="card garde-carte">
+        <div class="carte-sombre"><div id="map-garde"></div></div>
+      </div>
+    </div>
+
+    <div class="card" id="garde-a-venir">
+      <div class="card-tete"><div><h3>Gardes à venir</h3><small>Planning des 7 prochains jours</small></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pharmacie</th><th>Quartier</th><th>Début</th><th>Fin</th><th>Téléphone</th></tr></thead>
+          <tbody id="garde-prochaines"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= VUE 3 : DOCUMENTATION ======================= -->
+<div id="view-documentation" class="view">
+  <div class="doc-entete">
+    <div class="container">
+      <span class="kicker">Documentation</span>
+      <h2>Documentation technique du projet</h2>
+      <p>Architecture, base de données, API, filtres et requêtes spatiales de l'application « Structures sanitaires de Thiès ».</p>
+      <button class="btn btn-gold no-print" style="margin-top:20px" onclick="window.print()"><svg class="ic"><use href="#i-print"/></svg> Imprimer / enregistrer en PDF</button>
+    </div>
+  </div>
+
+  <div class="container doc-layout">
+    <aside class="doc-menu no-print">
+      <a href="#doc-archi" onclick="allerDoc('doc-archi'); return false;">1. Architecture</a>
+      <a href="#doc-base" onclick="allerDoc('doc-base'); return false;">2. Base de données</a>
+      <a href="#doc-api" onclick="allerDoc('doc-api'); return false;">3. API PHP</a>
+      <a href="#doc-filtres" onclick="allerDoc('doc-filtres'); return false;">4. Filtres dynamiques</a>
+      <a href="#doc-spatial" onclick="allerDoc('doc-spatial'); return false;">5. Requêtes spatiales</a>
+      <a href="#doc-secu" onclick="allerDoc('doc-secu'); return false;">6. Sécurité et accès</a>
+      <a href="#doc-usage" onclick="allerDoc('doc-usage'); return false;">7. Utilisation</a>
+      <a href="#doc-limites" onclick="allerDoc('doc-limites'); return false;">8. Limites</a>
+    </aside>
+
+    <div class="doc-corps">
+      <section id="doc-archi">
+        <h3>1. Architecture de l'application</h3>
+        <p>L'application suit une architecture en trois couches : une interface web (HTML, CSS, JavaScript, Leaflet, Chart.js),
+           des API PHP qui interrogent la base avec PDO, et une base PostgreSQL / PostGIS qui stocke et analyse les données spatiales.
+           Les échanges entre l'interface et le serveur se font en AJAX, au format JSON ou GeoJSON.</p>
+        <h4>Organisation des fichiers</h4>
+<pre><code>projet_webmap/
+├── accueil.html        accueil, tableau de bord, documentation
+├── index.html          carte interactive (filtres, analyses, itinéraire, signalement)
+├── login.php           connexion          logout.php   déconnexion
+├── admin.php           gestion des structures (modifier, activer / désactiver)
+├── ajout.php           ajout d'une structure (accès réservé)
+├── modifier.php        modification d'une structure (accès réservé)
+├── signalements.php    signalements envoyés par les visiteurs (accès réservé)
+├── images/             photo de Thiès (thies-ville.jpg)
+└── php/
+    ├── config.php      connexion PDO à PostgreSQL
+    ├── auth.php        sessions, contrôle d'accès, protection CSRF
+    ├── api_filtres.php, api_structures.php, api_quartiers.php,
+    │   api_analyses.php, api_stats.php, api_ajout.php,
+    │   api_localiser.php, api_signalement.php,
+    └── toggle_statut.php, update_structure.php</code></pre>
+      </section>
+
+      <section id="doc-base">
+        <h3>2. Structure de la base de données</h3>
+        <p>Base PostgreSQL <code>projet_webmap</code> avec l'extension PostGIS. Les géométries sont transformées en WGS 84
+           (<code>ST_Transform(geom, 4326)</code>) avant d'être envoyées à Leaflet.</p>
+        <h4>Table quartiers (polygones, 68 entités)</h4>
+        <table><thead><tr><th>Colonne</th><th>Contenu</th></tr></thead><tbody>
+          <tr><td>id, objectid</td><td>Identifiants</td></tr>
+          <tr><td>geom</td><td>Géométrie du quartier (multipolygone)</td></tr>
+          <tr><td>departement, commune, quartier</td><td>Découpage administratif</td></tr>
+          <tr><td>milieu, cav</td><td>Milieu (urbain / rural) et centre d'appui à la vie (CAV)</td></tr>
+        </tbody></table>
+        <h4>Table structure_sanitaire (points, 176 entités)</h4>
+        <table><thead><tr><th>Colonne</th><th>Contenu</th></tr></thead><tbody>
+          <tr><td>id, nom, type</td><td>Identifiant, nom, catégorie (Hopital, Centre de santé, Poste de santé, Clinique, Pharmacie)</td></tr>
+          <tr><td>departem, commune, quartier</td><td>Localisation administrative (departem : nom tronqué à 10 caractères par l'import shapefile)</td></tr>
+          <tr><td>type_milieu, longitude, latitude</td><td>Milieu et coordonnées</td></tr>
+          <tr><td>statut</td><td>Booléen : structure active (affichée) ou désactivée par l'administrateur</td></tr>
+          <tr><td>geom</td><td>Géométrie du point</td></tr>
+        </tbody></table>
+        <h4>Table utilisateurs</h4>
+        <table><thead><tr><th>Colonne</th><th>Contenu</th></tr></thead><tbody>
+          <tr><td>id, login, role</td><td>Identifiant, nom de connexion, rôle</td></tr>
+          <tr><td>mot_de_passe</td><td>Mot de passe chiffré (password_hash)</td></tr>
+        </tbody></table>
+        <h4>Table garde_pharmacie</h4>
+        <table><thead><tr><th>Colonne</th><th>Contenu</th></tr></thead><tbody>
+          <tr><td>id, structure_id</td><td>Identifiant et pharmacie concernée (clé étrangère vers structure_sanitaire)</td></tr>
+          <tr><td>debut, fin</td><td>Période de garde (timestamptz) : une pharmacie est « de garde » si <code>debut &lt;= now() &lt; fin</code></td></tr>
+          <tr><td>telephone</td><td>Numéro à appeler pendant la garde</td></tr>
+        </tbody></table>
+        <h4>Table signalements</h4>
+        <table><thead><tr><th>Colonne</th><th>Contenu</th></tr></thead><tbody>
+          <tr><td>id, structure_id, structure_nom</td><td>Identifiant et structure concernée</td></tr>
+          <tr><td>motif, message, contact</td><td>Type de problème, description, contact facultatif du visiteur</td></tr>
+          <tr><td>ip, statut, cree_le</td><td>Adresse IP (anti-abus), état (nouveau / traité), date</td></tr>
+        </tbody></table>
+      </section>
+
+      <section id="doc-api">
+        <h3>3. API PHP</h3>
+        <table><thead><tr><th>Fichier</th><th>Paramètres</th><th>Réponse</th></tr></thead><tbody>
+          <tr><td>api_filtres.php</td><td>commune (facultatif)</td><td>JSON : types, communes, quartiers, milieux</td></tr>
+          <tr><td>api_structures.php</td><td>type, commune, quartier, milieu</td><td>GeoJSON des structures actives (points)</td></tr>
+          <tr><td>api_quartiers.php</td><td>commune, quartier, milieu</td><td>GeoJSON des quartiers avec nb_structures</td></tr>
+          <tr><td>api_analyses.php</td><td>action = comptage, par_type, sans_structure, dans_quartier, rayon, proches</td><td>GeoJSON ou JSON selon l'action</td></tr>
+          <tr><td>api_stats.php</td><td>type, commune, quartier, milieu, nom</td><td>JSON : indicateurs, classement, répartitions, liste</td></tr>
+          <tr><td>api_ajout.php</td><td>nom, type, lat, lng, csrf (POST, admin)</td><td>JSON : structure créée (commune et quartier calculés par PostGIS)</td></tr>
+          <tr><td>api_localiser.php</td><td>lng, lat (admin)</td><td>JSON : commune, quartier et milieu du point</td></tr>
+          <tr><td>api_garde.php</td><td>action = en_cours ou prochaines ; lat, lng (facultatifs)</td><td>GeoJSON des pharmacies de garde avec distance_m (ST_Distance) ou JSON des gardes à venir</td></tr>
+          <tr><td>api_signalement.php</td><td>structure_id, motif, message, contact (POST)</td><td>JSON : confirmation d'enregistrement</td></tr>
+        </tbody></table>
+        <p>Les entités géographiques sont produites avec <code>ST_AsGeoJSON()</code> puis assemblées en <code>FeatureCollection</code>.</p>
+      </section>
+
+      <section id="doc-filtres">
+        <h3>4. Filtres dynamiques</h3>
+        <p>Les listes déroulantes envoient leurs valeurs en AJAX. Côté PHP, la requête SQL est construite à partir d'une liste
+           blanche de colonnes ; les valeurs, elles, passent toujours par des paramètres liés (requêtes préparées PDO).</p>
+<pre><code>$filtres = ['type' =&gt; 's.type', 'commune' =&gt; 's.commune',
+            'quartier' =&gt; 's.quartier', 'milieu' =&gt; 'q.milieu'];
+foreach ($filtres as $param =&gt; $colonne) {
+    $val = $_GET[$param] ?? '';
+    if (is_string($val) &amp;&amp; $val !== '' &amp;&amp; $val !== '*') {
+        $conditions[] = "$colonne = :$param";
+        $params[":$param"] = $val;
+    }
+}
+$st = $pdo-&gt;prepare($sql);  $st-&gt;execute($params);</code></pre>
+        <p>Exemples : uniquement les pharmacies de la ville, les hôpitaux et centres de santé d'une commune, toutes les structures
+           d'un quartier, ou un type précis dans un quartier donné.</p>
+      </section>
+
+      <section id="doc-spatial">
+        <h3>5. Requêtes spatiales PostGIS</h3>
+        <h4>Structures par quartier : ST_Within, COUNT, GROUP BY</h4>
+<pre><code>SELECT q.quartier, COUNT(s.id) AS nb_structures
+FROM quartiers q
+LEFT JOIN structure_sanitaire s
+       ON ST_Within(ST_Transform(s.geom, 4326), ST_Transform(q.geom, 4326))
+GROUP BY q.id, q.quartier, q.geom;</code></pre>
+        <h4>Quartiers sans structure : LEFT JOIN + IS NULL</h4>
+<pre><code>SELECT q.quartier
+FROM quartiers q
+LEFT JOIN structure_sanitaire s
+       ON ST_Within(ST_Transform(s.geom, 4326), ST_Transform(q.geom, 4326))
+WHERE s.id IS NULL;</code></pre>
+        <h4>Structures par quartier et par type : COUNT + GROUP BY</h4>
+<pre><code>SELECT q.quartier, s.type, COUNT(*) AS nb
+FROM structure_sanitaire s
+JOIN quartiers q ON ST_Within(ST_Transform(s.geom, 4326), ST_Transform(q.geom, 4326))
+GROUP BY q.quartier, s.type;</code></pre>
+        <h4>Structures d'un quartier : ST_Intersects</h4>
+<pre><code>SELECT s.nom, s.type
+FROM structure_sanitaire s
+JOIN quartiers q ON ST_Intersects(ST_Transform(s.geom, 4326), ST_Transform(q.geom, 4326))
+WHERE q.quartier = :quartier;</code></pre>
+        <h4>Structures dans un rayon : ST_DWithin et ST_Distance</h4>
+<pre><code>SELECT s.nom, s.type,
+       ROUND(ST_Distance(ST_Transform(s.geom, 4326)::geography, pt::geography)) AS distance_m
+FROM structure_sanitaire s
+WHERE ST_DWithin(ST_Transform(s.geom, 4326)::geography, pt::geography, :rayon)
+ORDER BY distance_m;   -- pt = ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)</code></pre>
+        <h4>Pharmacies de garde les plus proches : jointure + ST_Distance</h4>
+<pre><code>SELECT s.nom, s.quartier, g.telephone,
+       ROUND(ST_Distance(ST_Transform(s.geom, 4326)::geography, pt::geography)) AS distance_m
+FROM garde_pharmacie g
+JOIN structure_sanitaire s ON s.id = g.structure_id
+WHERE g.debut &lt;= now() AND g.fin &gt; now()
+ORDER BY distance_m;   -- pt = ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)</code></pre>
+        <h4>Structures les plus proches : ST_Distance</h4>
+<pre><code>SELECT s.nom, s.type, ROUND(ST_Distance(ST_Transform(s.geom, 4326)::geography, pt::geography)) AS distance_m
+FROM structure_sanitaire s
+ORDER BY distance_m LIMIT 5;</code></pre>
+        <p>Le casting en <code>geography</code> donne des distances en mètres, directement exploitables sur la carte.
+           Toutes ces requêtes ne comptent que les structures actives (<code>statut</code>).</p>
+      </section>
+
+      <section id="doc-secu">
+        <h3>6. Sécurité et accès contrôlé</h3>
+        <ul>
+          <li><b>Requêtes préparées PDO</b> : aucune valeur reçue de l'utilisateur n'est insérée directement dans le SQL.</li>
+          <li><b>Mots de passe chiffrés</b> avec <code>password_hash</code> et vérifiés avec <code>password_verify</code>.</li>
+          <li><b>Sessions PHP</b> : cookie <code>httponly</code> et <code>samesite</code>, contrôle d'accès sur toutes les pages et API d'administration.</li>
+          <li><b>Protection CSRF</b> : un jeton unique par session est exigé pour ajouter, modifier ou désactiver une structure.</li>
+          <li><b>Validation des données</b> : type choisi dans une liste fermée, coordonnées numériques, point obligatoirement situé dans un quartier de Thiès.</li>
+          <li><b>Signalements</b> : champ-piège anti-robots, limite de 5 envois par heure et par adresse IP, textes affichés échappés.</li>
+        </ul>
+      </section>
+
+      <section id="doc-usage">
+        <h3>7. Utilisation</h3>
+        <ul>
+          <li><b>Analyse spatiale</b> : choisir une des 7 analyses PostGIS (comptage, quartiers sans structure, tableau quartiers × types, structures d'un quartier, rayon, plus proches, zones prioritaires) ; carte et résultats se mettent à jour.</li>
+          <li><b>Signalement</b> : menu « Signalement » → <i>Signaler un problème</i> (formulaire sur la carte) ou <i>Suivi des signalements</i> (état du traitement).</li>
+          <li><b>Carte interactive</b> : filtrer, activer ou désactiver les couches, lancer une analyse spatiale, calculer un itinéraire, signaler un problème sur une structure.</li>
+          <li><b>Tableau de bord</b> : choisir un type ou une zone ; indicateurs, graphiques, classement, carte et tableau se mettent à jour.</li>
+          <li><b>Ajout d'une structure</b> : se connecter, cliquer sur la carte à l'emplacement voulu ; la commune et le quartier sont renseignés automatiquement.</li>
+          <li><b>Administration</b> : modifier, activer ou désactiver une structure, et traiter les signalements des visiteurs.</li>
+        </ul>
+      </section>
+
+      <section id="doc-limites">
+        <h3>8. Limites et perspectives</h3>
+        <ul>
+          <li>Les 68 quartiers fournis sont tous en milieu urbain : le filtre « rural » existe, mais ne renvoie aucun résultat avec ces données.</li>
+          <li>L'itinéraire utilise le service public OSRM (connexion internet nécessaire) ; la précision de la géolocalisation dépend de l'appareil.</li>
+          <li>Perspectives : suppression de structures, plusieurs rôles d'utilisateurs, couche des populations par quartier pour calculer des ratios habitants / structure.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <span>© 2026–2027 · Santé Thiès · L3 Géomatique</span>
+    <div class="footer-links">
+      <a onclick="aller('accueil')">Accueil</a>
+      <a onclick="aller('dashboard')">Tableau de bord</a>
+      <a onclick="aller('analyse')">Analyse spatiale</a>
+      <a onclick="aller('garde')">Pharmacies de garde</a>
+      <a href="suivi.php">Suivi des signalements</a>
+      <a href="index.html">Carte interactive</a>
+      <a onclick="aller('documentation')">Documentation</a>
+      <a href="login.php">Connexion</a>
+    </div>
+    <span>Thiès, Sénégal</span>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   OUTILS
+   ============================================================ */
+const COULEURS_TYPE = { 'Hopital': '#ef4444', 'Centre de santé': '#3b82f6', 'Poste de santé': '#22c55e', 'Clinique': '#a855f7', 'Pharmacie': '#f97316' };
+const NOMS_TYPE     = { 'Hopital': 'Hôpitaux', 'Centre de santé': 'Centres de santé', 'Poste de santé': 'Postes de santé', 'Clinique': 'Cliniques', 'Pharmacie': 'Pharmacies' };
+const couleurType = t => COULEURS_TYPE[t] || '#64748b';
+const nomType     = t => NOMS_TYPE[t] || t;
+const couleurNb   = n => n >= 8 ? '#08519c' : n >= 5 ? '#3182bd' : n >= 3 ? '#6baed6' : n >= 1 ? '#bdd7e7' : '#f0f0f0';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n).toLocaleString('fr-FR');
+const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+function pinSVG(couleur, largeur) {
+  const h = Math.round(largeur * 36 / 28);
+  return `<svg width="${largeur}" height="${h}" viewBox="0 0 28 36" xmlns="http://www.w3.org/2000/svg">
+    <path d="M14 1C6.8 1 1 6.8 1 13.8 1 23.6 14 35 14 35s13-11.4 13-21.2C27 6.8 21.2 1 14 1z" fill="${couleur}" stroke="#fff" stroke-width="2"/>
+    <rect x="12" y="6" width="4" height="15" rx="1" fill="#fff"/><rect x="6.5" y="11.5" width="15" height="4" rx="1" fill="#fff"/></svg>`;
+}
+function iconePin(type, l = 24) {
+  const h = Math.round(l * 36 / 28);
+  return L.divIcon({ className: '', html: pinSVG(couleurType(type), l), iconSize: [l, h], iconAnchor: [l / 2, h], popupAnchor: [0, -h + 4] });
+}
+
+/* ============================================================
+   NAVIGATION (SPA)
+   ============================================================ */
+const BasculeFondDash = L.Control.extend({
+  options: { position: 'topright' },
+  onAdd: function () {
+    const btn = L.DomUtil.create('button', 'btn-fond-dash');
+    btn.type = 'button';
+    const cadre = document.getElementById('map-dashboard');
+    const maj = () => { btn.textContent = cadre.classList.contains('sombre') ? '☀ Fond clair' : '🌙 Fond sombre'; };
+    maj();
+    L.DomEvent.disableClickPropagation(btn);
+    btn.addEventListener('click', () => { cadre.classList.toggle('sombre'); maj(); });
+    return btn;
+  }
+});
+
+const VUES = ['accueil', 'dashboard', 'analyse', 'garde', 'documentation'];
+let mapDash = null, calqueDash = null, mapApercu = null;
+
+const vueDepuisHash = () => { const h = location.hash.replace('#', ''); return VUES.includes(h) ? h : 'accueil'; };
+function aller(id) { if (vueDepuisHash() === id && location.hash === '#' + id) navigate(id); else location.hash = id; }
+
+function navigate(id) {
+  if (!VUES.includes(id)) id = 'accueil';
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(a => a.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  const lien = document.querySelector(`.nav-item[data-target="${id}"]`);
+  if (lien) lien.classList.add('active');
+  document.getElementById('navLinks').classList.remove('open');
+  document.querySelectorAll('.nav-dd').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.nav-dd').forEach(dd => dd.querySelector('.nav-dd-btn').classList.toggle('active', !!dd.querySelector('.nav-item[data-target="' + id + '"]')));
+  document.getElementById('menuToggle').textContent = '☰';
+  window.scrollTo(0, 0);
+
+  if (id === 'accueil' && mapApercu) setTimeout(() => mapApercu.invalidateSize(), 100);
+  if (id === 'analyse') ouvrirAnalyse();
+  if (id === 'garde') ouvrirGarde();
+  if (id === 'dashboard') {
+    if (!mapDash) {
+      mapDash = L.map('map-dashboard').setView([14.79, -16.93], 12);
+      L.tileLayer(OSM, { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapDash);
+      calqueDash = L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: true, zoomToBoundsOnClick: true }).addTo(mapDash);
+      L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapDash);
+      mapDash.addControl(new BasculeFondDash());
+      if (donnees) dessinerCarteDash();
+    }
+    setTimeout(() => { mapDash.invalidateSize(); Object.values(graphiques).forEach(c => c && c.resize()); }, 250);
+  }
+}
+function allerDoc(id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+
+window.addEventListener('hashchange', () => navigate(vueDepuisHash()));
+document.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', e => { e.preventDefault(); aller(a.dataset.target); }));
+document.getElementById('menuToggle').addEventListener('click', () => {
+  const ouvert = document.getElementById('navLinks').classList.toggle('open');
+  document.getElementById('menuToggle').textContent = ouvert ? '×' : '☰';
+});
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+const obsReveal = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obsReveal.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = (i % 4) * 0.1 + 's'; obsReveal.observe(el); });
+
+function animerCompteur(el, cible) {
+  const depart = parseInt(String(el.textContent).replace(/\s/g, ''), 10) || 0;
+  const jeton = (el._jeton = (el._jeton || 0) + 1);
+  const t0 = performance.now(), duree = 1400;
+  (function pas(now) {
+    if (el._jeton !== jeton) return;
+    const p = Math.min((now - t0) / duree, 1), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(Math.round(depart + (cible - depart) * e));
+    if (p < 1) requestAnimationFrame(pas);
+  })(t0);
+}
+const obsStats = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { animerCompteur(e.target, parseInt(e.target.dataset.count, 10) || 0); obsStats.unobserve(e.target); }
+}), { threshold: 0.4 });
+document.querySelectorAll('.stat strong[data-count]').forEach(el => obsStats.observe(el));
+
+/* ============================================================
+   CARTE SOMBRE DU HERO (données réelles issues de PostGIS)
+   ============================================================ */
+let heroCalque = null, heroStructures = [], heroFiltre = 'all', heroSelection = null;
+
+function iconeRadar(couleur, actif) {
+  return L.divIcon({ className: '', html: `<div class="radar ${actif ? 'actif' : ''}" style="color:${couleur}"><span class="radar-point"></span></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+}
+
+function initApercu() {
+  if (!document.getElementById('map-apercu')) { return; }   // carte du hero retirée
+  mapApercu = L.map('map-apercu', { zoomControl: false, scrollWheelZoom: false, attributionControl: false }).setView([14.79, -16.93], 13);
+  L.tileLayer(OSM, { maxZoom: 19 }).addTo(mapApercu);
+  L.control.zoom({ position: 'topright' }).addTo(mapApercu);
+  L.control.attribution({ prefix: false, position: 'bottomleft' }).addAttribution('&copy; OpenStreetMap').addTo(mapApercu);
+  heroCalque = L.featureGroup().addTo(mapApercu);
+
+  document.querySelectorAll('#hc-chips .hc-chip').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#hc-chips .hc-chip').forEach(x => x.classList.remove('actif'));
+    b.classList.add('actif');
+    heroFiltre = b.dataset.filtre; heroSelection = null;
+    dessinerHero(true);
+  }));
+
+  fetch('php/api_structures.php').then(r => r.json()).then(fc => {
+    heroStructures = (fc.features || []).map(f => ({
+      id: f.properties.id, nom: f.properties.nom, type: f.properties.type,
+      commune: f.properties.commune, quartier: f.properties.quartier,
+      lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0]
+    }));
+    const bnb = document.getElementById('bandeau-nb'); if (bnb) bnb.textContent = fmt(heroStructures.length);
+    dessinerHero(true);
+  }).catch(() => {
+    document.getElementById('cf-etat').textContent = 'Données indisponibles (serveur arrêté ?)';
+  });
+}
+
+function dessinerHero(recadrer) {
+  heroCalque.clearLayers();
+  const liste = heroFiltre === 'all' ? heroStructures : heroStructures.filter(s => s.type === heroFiltre);
+  liste.forEach(s => {
+    const m = L.marker([s.lat, s.lng], { icon: iconeRadar(couleurType(s.type), heroSelection === s.id), riseOnHover: true });
+    m.bindTooltip(esc(s.nom), { direction: 'top', offset: [0, -8] });
+    m.on('click', () => { heroSelection = s.id; afficherCarteFlottante(s); dessinerHero(false); });
+    heroCalque.addLayer(m);
+  });
+  if (!heroSelection) {
+    document.getElementById('carte-flottante').innerHTML = carteFlottanteVide(liste.length);
+  }
+  if (recadrer && heroCalque.getLayers().length) mapApercu.fitBounds(heroCalque.getBounds(), { padding: [25, 25], maxZoom: 14 });
+}
+
+function carteFlottanteVide(n) {
+  return `<div class="cf-info">
+      <div class="cf-pastille" style="background:rgba(16,185,129,.2);color:#6ee7b7;border-color:rgba(52,211,153,.5)"><svg class="ic"><use href="#i-pin"/></svg></div>
+      <div><h4>Cliquez sur un point de la carte</h4><p>${fmt(n)} structure(s) géoréférencée(s)</p></div></div>
+    <div class="cf-liens"><a href="index.html">Voir la carte →</a></div>`;
+}
+
+function afficherCarteFlottante(s) {
+  const c = couleurType(s.type);
+  document.getElementById('carte-flottante').innerHTML = `
+    <div class="cf-info">
+      <div class="cf-pastille" style="background:${c}33;color:${c};border-color:${c}99"><svg class="ic"><use href="#i-building"/></svg></div>
+      <div><h4>${esc(s.nom)}</h4><p>${esc(s.type)} · ${esc(s.quartier)} (${esc(s.commune)})</p></div>
+    </div>
+    <div class="cf-liens">
+      <a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener noreferrer">Itinéraire →</a>
+      <a href="index.html">Carte →</a>
+    </div>`;
+}
+
+/* ============================================================
+   TABLEAU DE BORD : ÉTAT ET FILTRES
+   ============================================================ */
+const etat = { type: '*', commune: '*', quartier: '*', milieu: '*', nom: '' };
+let donnees = null, filtresDispo = null;
+let ongletClassement = 'top', classementComplet = false;
+const graphiques = {};
+const PAR_DEFAUT = () => etat.type === '*' && etat.commune === '*' && etat.quartier === '*' && etat.milieu === '*' && etat.nom === '';
+
+async function chargerFiltres() {
+  try {
+    const r = await fetch('php/api_filtres.php?commune=' + encodeURIComponent(etat.commune));
+    filtresDispo = await r.json();
+  } catch (e) { console.error(e); return; }
+  remplirSelect('f-commune', filtresDispo.communes, 'Toutes les communes', etat.commune);
+  remplirSelect('f-quartier', filtresDispo.quartiers, 'Tous les quartiers', etat.quartier);
+  remplirSelect('f-milieu', filtresDispo.milieux, 'Tous les milieux', etat.milieu);
+  dessinerPills();
+}
+function remplirSelect(id, valeurs, libelle, courant) {
+  const s = document.getElementById(id);
+  s.innerHTML = `<option value="*">${libelle}</option>` + valeurs.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  s.value = valeurs.includes(courant) ? courant : '*';
+}
+function dessinerPills() {
+  const types = filtresDispo ? filtresDispo.types : Object.keys(COULEURS_TYPE);
+  const el = document.getElementById('pills-type');
+  el.innerHTML = `<button class="pill ${etat.type === '*' ? 'actif' : ''}" data-type="*">Tous les types</button>` +
+    types.map(t => `<button class="pill ${etat.type === t ? 'actif' : ''}" data-type="${esc(t)}"><i style="background:${couleurType(t)}"></i>${esc(nomType(t))}</button>`).join('');
+  el.querySelectorAll('.pill').forEach(b => b.addEventListener('click', () => { etat.type = b.dataset.type; dessinerPills(); maj(); }));
+}
+function dessinerChips() {
+  const lib = { type: 'Type', commune: 'Commune', quartier: 'Quartier', milieu: 'Milieu', nom: 'Nom' };
+  const actifs = Object.keys(etat).filter(k => etat[k] !== '*' && etat[k] !== '');
+  const el = document.getElementById('chips');
+  el.innerHTML = actifs.length
+    ? '<span class="etiquette">Filtres actifs :</span>' +
+      actifs.map(k => `<span class="chip">${lib[k]} : ${esc(k === 'type' ? nomType(etat[k]) : etat[k])}<button data-k="${k}" aria-label="Retirer">×</button></span>`).join('') +
+      '<button class="btn-reset" id="btn-reset">↺ Tout réinitialiser</button>'
+    : '<span class="etiquette">Aucun filtre actif : toutes les structures sont affichées.</span>';
+  el.querySelectorAll('.chip button').forEach(b => b.addEventListener('click', () => retirerFiltre(b.dataset.k)));
+  const r = document.getElementById('btn-reset'); if (r) r.addEventListener('click', reinitialiser);
+}
+async function retirerFiltre(k) {
+  etat[k] = (k === 'nom') ? '' : '*';
+  if (k === 'nom') document.getElementById('f-nom').value = '';
+  if (k === 'commune') etat.quartier = '*';
+  await chargerFiltres(); maj();
+}
+async function reinitialiser() {
+  Object.assign(etat, { type: '*', commune: '*', quartier: '*', milieu: '*', nom: '' });
+  document.getElementById('f-nom').value = '';
+  await chargerFiltres(); maj();
+}
+
+document.getElementById('f-commune').addEventListener('change', async e => { etat.commune = e.target.value; etat.quartier = '*'; await chargerFiltres(); maj(); });
+document.getElementById('f-quartier').addEventListener('change', e => { etat.quartier = e.target.value; maj(); });
+document.getElementById('f-milieu').addEventListener('change', e => { etat.milieu = e.target.value; maj(); });
+let delaiRecherche;
+document.getElementById('f-nom').addEventListener('input', e => { clearTimeout(delaiRecherche); delaiRecherche = setTimeout(() => { etat.nom = e.target.value.trim(); maj(); }, 400); });
+document.getElementById('btn-refresh').addEventListener('click', () => maj());
+
+/* ============================================================
+   TABLEAU DE BORD : DONNÉES
+   ============================================================ */
+async function maj() {
+  dessinerChips();
+  document.getElementById('etat').textContent = 'Mise à jour…';
+  try {
+    const r = await fetch('php/api_stats.php?' + new URLSearchParams(etat), { cache: 'no-store' });
+    const d = await r.json();
+    if (d.erreur) throw new Error(d.erreur);
+    donnees = d;
+    rendre(d);
+    document.getElementById('etat').textContent = 'À jour';
+    if (PAR_DEFAUT()) majAccueil(d);
+  } catch (e) {
+    console.error(e);
+    document.getElementById('etat').textContent = 'Erreur de chargement';
+  }
+}
+function majAccueil(d) {
+  [['s-structures', d.total_structures], ['s-quartiers', d.total_quartiers], ['s-communes', d.total_communes], ['s-types', d.total_types]].forEach(([id, v]) => {
+    const el = document.getElementById(id); el.dataset.count = v; animerCompteur(el, v);
+  });
+  const bnb = document.getElementById('bandeau-nb'); if (bnb) bnb.textContent = fmt(d.total_structures);
+}
+const mediane = tab => { if (!tab.length) return 0; const t = [...tab].sort((a, b) => a - b), m = Math.floor(t.length / 2); return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
+const un = n => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+
+function rendre(d) {
+  const cl = d.classement || [];
+  // --- date de dernière actualisation
+  const dt = d.maj ? new Date(d.maj) : new Date();
+  document.getElementById('maj-date').textContent = dt.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+
+  // --- indicateurs
+  const nbQ = d.total_quartiers, couverts = d.quartiers_couverts, sans = nbQ - couverts;
+  const set = (id, v) => document.getElementById(id).innerHTML = v;
+  set('k-structures', fmt(d.total_structures));
+  set('k-structures-sub', `réparties sur ${fmt(nbQ)} quartier(s)`);
+  set('k-couverts', `${fmt(couverts)} <span style="font-size:1rem;color:var(--muted)">/ ${fmt(nbQ)}</span>`);
+  set('k-couverts-sub', `${un(d.taux_couverture)} % de couverture`);
+  set('k-sans', fmt(sans));
+  set('k-sans-sub', nbQ === 0 ? 'aucun quartier pour ces critères' : (sans ? 'quartier(s) sans structure' : 'tous les quartiers sont couverts'));
+  set('k-moyenne', un(d.moyenne_quartier));
+  set('k-moyenne-sub', `médiane : ${un(mediane(cl.map(x => +x.nb)))} par quartier`);
+  set('k-densite', un(d.densite));
+  set('k-densite-sub', `structures / km² · surface ${un(d.surface_km2)} km²`);
+  set('k-max', d.quartier_max ? esc(d.quartier_max.quartier) : '—');
+  set('k-max-sub', d.quartier_max ? `${fmt(d.quartier_max.nb)} structure(s) · ${esc(d.quartier_max.commune)}` : '&nbsp;');
+  set('k-type', d.type_dominant ? esc(nomType(d.type_dominant.type)) : '—');
+  set('k-type-sub', d.type_dominant ? `${fmt(d.type_dominant.nb)} structure(s) · ${un(d.type_dominant.pct)} %` : '&nbsp;');
+  set('k-communes', fmt(d.total_communes));
+  set('k-communes-sub', `${fmt(d.total_types)} type(s) de structures`);
+
+  // --- graphique par type
+  const pt = d.par_type || [];
+  creerGraphique('chart-type', 'doughnut', {
+    labels: pt.length ? pt.map(x => nomType(x.type)) : ['Aucune donnée'],
+    datasets: [{ data: pt.length ? pt.map(x => +x.nb) : [1], backgroundColor: pt.length ? pt.map(x => couleurType(x.type)) : ['#e2e8f0'], borderWidth: 0, hoverOffset: 10 }]
+  }, { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'right', labels: { usePointStyle: true, padding: 14 } } } });
+
+  // --- graphique par commune (barres empilées par type)
+  const pc = d.par_commune || [];
+  const communes = [...new Set(pc.map(x => x.commune))];
+  const types = [...new Set(pc.map(x => x.type))];
+  creerGraphique('chart-commune', 'bar', {
+    labels: communes.length ? communes : ['Aucune donnée'],
+    datasets: types.map(t => ({ label: nomType(t), backgroundColor: couleurType(t), borderRadius: 4,
+      data: communes.map(c => { const l = pc.find(x => x.commune === c && x.type === t); return l ? +l.nb : 0; }) }))
+  }, { responsive: true, maintainAspectRatio: false,
+       plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } },
+       scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } });
+
+  // --- couverture territoriale
+  const cv = d.couverture || {};
+  creerGraphique('chart-couverture', 'doughnut', {
+    labels: ['Bien équipés (3 et +)', 'Faiblement équipés (1-2)', 'Non équipés (0)'],
+    datasets: [{ data: [cv.bien_equipes || 0, cv.faiblement_equipes || 0, cv.non_equipes || 0], backgroundColor: ['#059669', '#fbbf24', '#c0392b'], borderWidth: 0, hoverOffset: 10 }]
+  }, { responsive: true, maintainAspectRatio: false, cutout: '64%',
+       plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14 } }, tooltip: { callbacks: { label: c => ` ${c.parsed} quartier(s)` } } } });
+
+  dessinerClassement();
+  dessinerTableau(d.structures || []);
+  majLegendeDash(d.structures || []);
+  if (mapDash) dessinerCarteDash();
+}
+function creerGraphique(id, type, data, options) {
+  if (graphiques[id]) graphiques[id].destroy();
+  const el = document.getElementById(id); if (!el) return;
+  graphiques[id] = new Chart(el.getContext('2d'), { type, data, options });
+}
+
+/* --- classement des quartiers --- */
+function dessinerClassement() {
+  const cl = donnees ? (donnees.classement || []) : [];
+  const liste = ongletClassement === 'top'
+    ? cl.slice()
+    : cl.slice().sort((a, b) => (+a.nb) - (+b.nb) || a.quartier.localeCompare(b.quartier));
+  const affiche = classementComplet ? liste : liste.slice(0, 10);
+  const max = Math.max(1, ...cl.map(x => +x.nb));
+  document.getElementById('classement').innerHTML = affiche.length
+    ? affiche.map((x, i) => `<li data-q="${esc(x.quartier)}" data-c="${esc(x.commune)}">
+        <span class="rang">${i + 1}</span>
+        <span class="cl-nom">${esc(x.quartier)}<small>${esc(x.commune)}</small></span>
+        <span class="barre ${+x.nb === 0 ? 'rouge' : ''}"><span style="width:${Math.max(+x.nb === 0 ? 3 : 0, (+x.nb / max) * 100)}%"></span></span>
+        <span class="cl-nb">${fmt(x.nb)}</span></li>`).join('')
+    : '<li style="display:block;padding:20px;color:var(--muted)">Aucun quartier pour ces critères.</li>';
+  document.querySelectorAll('#classement li[data-q]').forEach(li => li.addEventListener('click', async () => {
+    etat.commune = li.dataset.c; etat.quartier = li.dataset.q;
+    await chargerFiltres(); maj();
+    document.querySelector('.kpis').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }));
+  const bouton = document.getElementById('voir-tout');
+  bouton.style.display = liste.length > 10 ? 'block' : 'none';
+  bouton.textContent = classementComplet ? 'Réduire le classement' : `Voir tout le classement (${liste.length} quartiers)`;
+}
+document.getElementById('tab-top').addEventListener('click', () => { ongletClassement = 'top'; basculerOnglets(); });
+document.getElementById('tab-bas').addEventListener('click', () => { ongletClassement = 'bas'; basculerOnglets(); });
+function basculerOnglets() {
+  document.getElementById('tab-top').classList.toggle('actif', ongletClassement === 'top');
+  document.getElementById('tab-bas').classList.toggle('actif', ongletClassement === 'bas');
+  dessinerClassement();
+}
+document.getElementById('voir-tout').addEventListener('click', () => { classementComplet = !classementComplet; dessinerClassement(); });
+
+/* --- tableau et carte --- */
+const marqueurs = {};
+function dessinerTableau(liste) {
+  document.getElementById('table-compte').textContent = `${fmt(liste.length)} structure(s) correspondant aux filtres`;
+  const tb = document.querySelector('#table-structures tbody');
+  tb.innerHTML = liste.length
+    ? liste.map(r => `<tr data-id="${r.id}">
+        <td><b>${esc(r.nom)}</b></td>
+        <td><span class="badge-type"><i style="background:${couleurType(r.type)}"></i>${esc(r.type)}</span></td>
+        <td>${esc(r.quartier)}</td><td>${esc(r.commune)}</td><td>${esc(r.milieu || '—')}</td><td>${r.lat}</td><td>${r.lng}</td></tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">Aucune structure ne correspond à ces critères.</td></tr>';
+  tb.querySelectorAll('tr[data-id]').forEach(tr => tr.addEventListener('click', () => {
+    const m = marqueurs[tr.dataset.id]; if (!m || !mapDash) return;
+    document.getElementById('map-dashboard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { calqueDash.zoomToShowLayer(m, () => m.openPopup()); }, 400);
+  }));
+}
+function majLegendeDash(liste) {
+  const nb = {};
+  liste.forEach(r => { nb[r.type] = (nb[r.type] || 0) + 1; });
+  document.getElementById('dash-legende').innerHTML = Object.keys(nb).length
+    ? Object.keys(nb).sort().map(t => `<span><i style="background:${couleurType(t)}"></i>${esc(nomType(t))} <b>${nb[t]}</b></span>`).join('')
+    : '<span>Aucune structure pour ces critères</span>';
+}
+function dessinerCarteDash() {
+  if (!calqueDash || !donnees) return;
+  calqueDash.clearLayers();
+  Object.keys(marqueurs).forEach(k => delete marqueurs[k]);
+  (donnees.structures || []).forEach(r => {
+    if (!r.lat || !r.lng) return;
+    const c = couleurType(r.type);
+    const m = L.marker([r.lat, r.lng], { icon: iconeRadar(c, false), riseOnHover: true })
+      .bindPopup(`<span class="pp-type" style="color:${c};background:${c}22;border-color:${c}66">${esc(r.type)}</span><br>
+        <b>${esc(r.nom)}</b><br>
+        <span class="pp-info">${esc(r.quartier)} · ${esc(r.commune)}<br>Lat. ${r.lat} · Long. ${r.lng}</span><br>
+        <a class="pp-lien" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}" target="_blank" rel="noopener noreferrer">Itinéraire →</a>`,
+        { className: 'popup-sombre' });
+    calqueDash.addLayer(m);
+    marqueurs[r.id] = m;
+  });
+  if (calqueDash.getLayers().length) setTimeout(() => { mapDash.invalidateSize(); mapDash.fitBounds(calqueDash.getBounds(), { padding: [30, 30], maxZoom: 16 }); }, 150);
+}
+
+/* ============================================================
+   EXPORT CSV
+   ============================================================ */
+document.getElementById('export-csv').addEventListener('click', () => {
+  const liste = donnees ? donnees.structures : [];
+  if (!liste || !liste.length) { alert('Aucune donnée à exporter.'); return; }
+  const entetes = ['Nom', 'Type', 'Quartier', 'Commune', 'Milieu', 'Latitude', 'Longitude'];
+  const lignes = liste.map(r => [r.nom, r.type, r.quartier, r.commune, r.milieu, r.lat, r.lng]);
+  const csv = [entetes.join(';'), ...lignes.map(l => l.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
+  lien.download = 'structures_sanitaires_thies.csv';
+  document.body.appendChild(lien); lien.click(); document.body.removeChild(lien);
+});
+
+/* ============================================================
+   MENU DÉROULANT « SIGNALEMENT »
+   ============================================================ */
+(function () {
+  const tous = document.querySelectorAll('.nav-dd');
+  const fermer = () => tous.forEach(d => { d.classList.remove('open'); d.querySelector('.nav-dd-btn').setAttribute('aria-expanded', false); });
+  tous.forEach(dd => {
+    const btn = dd.querySelector('.nav-dd-btn');
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const etaitOuvert = dd.classList.contains('open');
+      fermer();
+      if (!etaitOuvert) { dd.classList.add('open'); btn.setAttribute('aria-expanded', true); }
+    });
+    dd.querySelectorAll('.nav-dd-menu a').forEach(a => a.addEventListener('click', fermer));
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.nav-dd')) fermer(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
+})();
+
+/* ============================================================
+   ANALYSE SPATIALE (php/api_analyses.php)
+   ============================================================ */
+const ANALYSES = {
+  comptage:       { nom: 'Structures par quartier', fn: 'ST_Within · COUNT · GROUP BY', desc: 'Compte les structures contenues dans chaque quartier et colore la carte (carte thématique).' },
+  sans_structure: { nom: 'Quartiers sans structure', fn: 'LEFT JOIN · IS NULL', desc: 'Repère les quartiers qui ne contiennent aucune structure sanitaire.' },
+  par_type:       { nom: 'Quartiers × types', fn: 'COUNT · GROUP BY', desc: 'Nombre de structures par quartier et par type (tableau croisé).' },
+  dans_quartier:  { nom: "Structures d'un quartier", fn: 'ST_Intersects', desc: "Liste les structures dont la géométrie intersecte le quartier choisi." },
+  rayon:          { nom: 'Recherche dans un rayon', fn: 'ST_DWithin · ST_Distance', desc: 'Cliquez sur la carte (ou utilisez votre position) : structures situées dans le rayon choisi.' },
+  proches:        { nom: 'Les plus proches', fn: 'ST_Distance', desc: 'Cliquez sur la carte (ou utilisez votre position) : les structures les plus proches, triées par distance.' },
+  priorites:      { nom: 'Zones prioritaires', fn: 'ST_PointOnSurface · LATERAL · ST_Distance', desc: "Pour chaque quartier : nombre de structures et distance à la structure la plus proche. Les quartiers les plus éloignés sont prioritaires." }
+};
+let mapAn = null, calqueAn = null, calquePtAn = null, anMode = 'comptage', anPoint = null, anCouches = {}, anReq = 0, anFiltres = null, anInit = false;
+const modePoint = () => anMode === 'rayon' || anMode === 'proches';
+
+async function ouvrirAnalyse() {
+  if (!mapAn) {
+    mapAn = L.map('map-analyse').setView([14.79, -16.93], 12);
+    L.tileLayer(OSM, { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapAn);
+    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapAn);
+    calqueAn = L.featureGroup().addTo(mapAn);
+    calquePtAn = L.layerGroup().addTo(mapAn);
+    mapAn.on('click', e => { if (modePoint()) placerPoint(e.latlng.lat, e.latlng.lng, true); });
+  }
+  setTimeout(() => mapAn.invalidateSize(), 200);
+  if (anInit) return;
+  anInit = true;
+  try { anFiltres = await (await fetch('php/api_filtres.php?commune=*')).json(); } catch (e) { anFiltres = filtresDispo; }
+  document.getElementById('an-pills').innerHTML = Object.keys(ANALYSES).map(k => `<button class="pill" data-an="${k}">${esc(ANALYSES[k].nom)}</button>`).join('');
+  document.querySelectorAll('#an-pills .pill').forEach(b => b.addEventListener('click', () => choisirAnalyse(b.dataset.an)));
+  choisirAnalyse('comptage');
+}
+
+const optTypes = () => ((anFiltres && anFiltres.types) || Object.keys(COULEURS_TYPE)).map(t => `<option value="${esc(t)}">${esc(nomType(t))}</option>`).join('');
+const optQuartiers = () => ((anFiltres && anFiltres.quartiers) || []).map(q => `<option value="${esc(q)}">${esc(q)}</option>`).join('');
+const champType = () => `<div class="filter-item"><label for="an-type">Type de structure</label><select id="an-type"><option value="*">Tous les types</option>${optTypes()}</select></div>`;
+const champPoint = () => `<div class="filter-item"><label>Point de recherche</label><div class="an-point"><span id="an-pt-txt">Cliquez sur la carte</span><button type="button" id="an-loc">Ma position</button></div></div>`;
+const btnLancer = () => '<div class="filter-item"><button type="button" class="btn btn-navy" id="an-go"><svg class="ic"><use href="#i-search"/></svg> Lancer l\'analyse</button></div>';
+
+function choisirAnalyse(mode) {
+  anMode = mode;
+  document.querySelectorAll('#an-pills .pill').forEach(b => b.classList.toggle('actif', b.dataset.an === mode));
+  const a = ANALYSES[mode];
+  document.getElementById('an-desc').innerHTML = `<b>${esc(a.nom)}</b><span>${esc(a.desc)}</span>`;
+  let h = '';
+  if (mode === 'comptage' || mode === 'sans_structure' || mode === 'priorites') h = champType();
+  else if (mode === 'proches') h = champType() + '<div class="filter-item"><label for="an-limite">Nombre de résultats</label><select id="an-limite"><option>3</option><option selected>5</option><option>10</option></select></div>' + champPoint();
+  else if (mode === 'rayon') h = '<div class="filter-item"><label for="an-rayon">Rayon (mètres)</label><input type="number" id="an-rayon" min="50" max="50000" step="50" value="500"></div>' + champPoint();
+  else if (mode === 'dans_quartier') h = `<div class="filter-item"><label for="an-quartier">Quartier</label><select id="an-quartier"><option value="*">Choisir un quartier…</option>${optQuartiers()}</select></div>`;
+  else if (mode === 'par_type') h = `<div class="filter-item"><label for="an-quartier">Quartier</label><select id="an-quartier"><option value="*">Tous les quartiers</option>${optQuartiers()}</select></div>`;
+  document.getElementById('an-params').innerHTML = h + btnLancer();
+  document.querySelectorAll('#an-params select, #an-params input').forEach(el => el.addEventListener('change', lancerAnalyse));
+  document.getElementById('an-go').addEventListener('click', lancerAnalyse);
+  const loc = document.getElementById('an-loc'); if (loc) loc.addEventListener('click', positionAnalyse);
+
+  calqueAn.clearLayers(); anCouches = {};
+  setLegendeAn('');
+  afficherPoint();
+  if (modePoint() && !anPoint) resumerAn('Cliquez sur la carte ou utilisez « Ma position » pour définir le point de recherche.', '');
+  else if (mode === 'dans_quartier') resumerAn('Choisissez un quartier pour lister ses structures.', '');
+  else lancerAnalyse();
+}
+
+function afficherPoint() {
+  calquePtAn.clearLayers();
+  const t = document.getElementById('an-pt-txt');
+  if (t) t.textContent = anPoint ? `Lat ${anPoint.lat.toFixed(5)} · Lng ${anPoint.lng.toFixed(5)}` : 'Cliquez sur la carte';
+  if (!modePoint() || !anPoint) return;
+  const m = L.marker([anPoint.lat, anPoint.lng], { draggable: true, zIndexOffset: 1000,
+    icon: L.divIcon({ className: '', html: '<div class="ma-position"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) })
+    .bindTooltip('Point de recherche (déplaçable)').addTo(calquePtAn);
+  m.on('dragend', () => { const p = m.getLatLng(); placerPoint(p.lat, p.lng, true); });
+}
+function placerPoint(lat, lng, lancer) { anPoint = { lat, lng }; afficherPoint(); if (lancer) lancerAnalyse(); }
+function positionAnalyse() {
+  if (!navigator.geolocation) { resumerAn('Géolocalisation non supportée par ce navigateur.', ''); return; }
+  document.getElementById('an-etat').textContent = 'Localisation…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    mapAn.setView([pos.coords.latitude, pos.coords.longitude], 15);
+    placerPoint(pos.coords.latitude, pos.coords.longitude, true);
+  }, err => { document.getElementById('an-etat').textContent = err.code === 1 ? 'Localisation refusée' : 'Position introuvable'; },
+  { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+}
+
+function setLegendeAn(h) { const el = document.getElementById('an-legende'); el.innerHTML = h; el.style.display = h ? 'flex' : 'none'; }
+function resumerAn(resume, html) {
+  document.getElementById('an-resume').textContent = resume;
+  const r = document.getElementById('an-resultats'); r.innerHTML = html;
+  r.querySelectorAll('li[data-k]').forEach(li => li.addEventListener('click', () => anFocus(li.dataset.k)));
+}
+function anFocus(k) {
+  const l = anCouches[k]; if (!l) return;
+  document.getElementById('map-analyse').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => {
+    if (l.getLatLng) mapAn.setView(l.getLatLng(), 17); else mapAn.fitBounds(l.getBounds(), { maxZoom: 16, padding: [30, 30] });
+    if (l.openPopup) l.openPopup();
+  }, 300);
+}
+function listeAn(items) {
+  return '<ul class="an-liste">' + items.map((x, i) => `<li data-k="${esc(x.k)}"><span class="an-rang" style="${x.couleur ? `background:${x.couleur};color:#fff` : ''}">${i + 1}</span>
+    <span class="an-nom"><b>${esc(x.titre)}</b><small>${esc(x.sous || '')}</small></span><span class="an-val">${esc(x.val || '')}</span></li>`).join('') + '</ul>';
+}
+const swatch = (c, t) => `<span><i style="background:${c}"></i>${esc(t)}</span>`;
+function marqueurAn(f) {
+  const p = f.properties, [lng, lat] = f.geometry.coordinates;
+  const m = L.marker([lat, lng], { icon: iconePin(p.type, 26) }).bindPopup(
+    `<b>${esc(p.nom)}</b><br>${esc(p.type)}<br>${esc(p.quartier)} · ${esc(p.commune)}` +
+    (p.distance_m != null ? `<br>À ${esc(fmtDist(p.distance_m))}` : '') +
+    `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener noreferrer">Itinéraire →</a>`).addTo(calqueAn);
+  anCouches[p.id] = m; return m;
+}
+function polygoneAn(d, style, popup) {
+  return L.geoJSON(d, { style, onEachFeature: (ft, l) => { l.bindPopup(popup(ft.properties)); l.bindTooltip(esc(ft.properties.quartier), { sticky: true }); anCouches[ft.properties.id] = l; } }).addTo(calqueAn);
+}
+const typeChoisi = () => { const e = document.getElementById('an-type'); return e && e.value !== '*' ? e.value : ''; };
+const cadrer = () => { if (calqueAn.getLayers().length) mapAn.fitBounds(calqueAn.getBounds(), { padding: [30, 30], maxZoom: 16 }); };
+
+async function lancerAnalyse() {
+  const mode = anMode, jeton = ++anReq, g = id => { const e = document.getElementById(id); return e ? e.value : '*'; };
+  const p = new URLSearchParams({ action: mode });
+  if (mode === 'comptage' || mode === 'sans_structure' || mode === 'priorites') p.set('type', g('an-type'));
+  if (mode === 'proches') { p.set('type', g('an-type')); p.set('limite', g('an-limite')); }
+  if (mode === 'rayon') p.set('rayon', g('an-rayon'));
+  if (modePoint()) {
+    if (!anPoint) { resumerAn('Cliquez sur la carte ou utilisez « Ma position » pour définir le point de recherche.', ''); return; }
+    p.set('lat', anPoint.lat); p.set('lng', anPoint.lng);
+  }
+  if (mode === 'dans_quartier' || mode === 'par_type') {
+    const q = g('an-quartier');
+    if (mode === 'dans_quartier' && q === '*') { resumerAn('Choisissez un quartier pour lister ses structures.', ''); return; }
+    p.set('quartier', q);
+  }
+  document.getElementById('an-etat').textContent = 'Analyse en cours…';
+  try {
+    const urls = ['php/api_analyses.php?' + p];
+    if (mode === 'dans_quartier') urls.push('php/api_analyses.php?action=comptage&quartier=' + encodeURIComponent(p.get('quartier')));
+    const ds = await Promise.all(urls.map(u => fetch(u, { cache: 'no-store' }).then(r => r.json())));
+    if (jeton !== anReq) return;
+    if (ds[0].erreur) throw new Error(ds[0].erreur);
+    calqueAn.clearLayers(); anCouches = {}; setLegendeAn('');
+    RENDUS_AN[mode](ds[0], ds[1]);
+    document.getElementById('an-etat').textContent = 'Terminé';
+  } catch (e) {
+    console.error(e);
+    document.getElementById('an-etat').textContent = 'Erreur';
+    resumerAn('Analyse impossible : ' + (e.message || 'serveur indisponible') + '.', '');
+  }
+}
+
+const RENDUS_AN = {
+  comptage(d) {
+    const f = d.features, total = f.reduce((s, x) => s + (+x.properties.nb_structures || 0), 0), t = typeChoisi();
+    polygoneAn(d, ft => ({ color: '#1e293b', weight: 1.2, fillColor: couleurNb(+ft.properties.nb_structures), fillOpacity: .78 }),
+      q => `<b>${esc(q.quartier)}</b><br>${esc(q.commune)}<br>${fmt(q.nb_structures)} structure(s)`);
+    cadrer();
+    setLegendeAn(swatch('#f0f0f0', '0') + swatch('#bdd7e7', '1-2') + swatch('#6baed6', '3-4') + swatch('#3182bd', '5-7') + swatch('#08519c', '8 et +'));
+    const items = f.map(x => x.properties).sort((a, b) => (+b.nb_structures) - (+a.nb_structures) || a.quartier.localeCompare(b.quartier))
+      .map(q => ({ k: q.id, titre: q.quartier, sous: q.commune, val: fmt(q.nb_structures), couleur: (+q.nb_structures) ? '#3182bd' : '#94a3b8' }));
+    resumerAn(`${fmt(total)} ${t ? nomType(t).toLowerCase() : 'structure(s)'} réparties sur ${fmt(f.length)} quartiers`, listeAn(items));
+  },
+  sans_structure(d) {
+    const f = d.features, t = typeChoisi();
+    if (!f.length) { resumerAn('Aucun quartier sans structure', `<div class="an-ok">✔ Tous les quartiers contiennent au moins ${t ? 'une structure de ce type' : 'une structure sanitaire'}.</div>`); return; }
+    polygoneAn(d, () => ({ color: '#7f1d1d', weight: 1.5, fillColor: '#c0392b', fillOpacity: .6 }), q => `<b>${esc(q.quartier)}</b><br>${esc(q.commune)}<br>Aucune structure${t ? ' (' + esc(nomType(t)) + ')' : ''}`);
+    cadrer();
+    setLegendeAn(swatch('#c0392b', 'Quartier sans structure'));
+    resumerAn(`${fmt(f.length)} quartier(s) sans ${t ? nomType(t).toLowerCase() : 'aucune structure'}`,
+      listeAn(f.map(x => x.properties).sort((a, b) => a.quartier.localeCompare(b.quartier)).map(q => ({ k: q.id, titre: q.quartier, sous: q.commune, val: '0', couleur: '#c0392b' }))));
+  },
+  par_type(d) {
+    if (!d.length) { resumerAn('Aucun résultat', '<div class="g-vide">Aucune structure pour ce choix.</div>'); return; }
+    const types = [...new Set(d.map(x => x.type))].sort(), qs = {};
+    d.forEach(x => { (qs[x.quartier] = qs[x.quartier] || {})[x.type] = +x.nb; });
+    const lignes = Object.keys(qs).map(q => ({ q, tot: types.reduce((s, t) => s + (qs[q][t] || 0), 0) })).sort((a, b) => b.tot - a.tot || a.q.localeCompare(b.q));
+    resumerAn(`${fmt(lignes.length)} quartier(s) · résultat sous forme de tableau`,
+      `<table class="an-table"><thead><tr><th>Quartier</th>${types.map(t => `<th><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${couleurType(t)}"></i> ${esc(t.split(' ')[0])}</th>`).join('')}<th>Total</th></tr></thead><tbody>` +
+      lignes.map(l => `<tr><td><b>${esc(l.q)}</b></td>${types.map(t => `<td>${qs[l.q][t] || '·'}</td>`).join('')}<td><b>${l.tot}</b></td></tr>`).join('') + '</tbody></table>');
+  },
+  dans_quartier(d, dq) {
+    if (dq && dq.features && dq.features.length) L.geoJSON(dq, { style: { color: '#059669', weight: 3, fillColor: '#059669', fillOpacity: .08 } }).addTo(calqueAn);
+    d.features.forEach(marqueurAn);
+    cadrer();
+    const q = document.getElementById('an-quartier').value;
+    if (!d.features.length) { resumerAn(`${q} : aucune structure`, '<div class="g-vide"><b>Quartier non équipé</b>Aucune structure sanitaire dans ce quartier.</div>'); return; }
+    resumerAn(`${fmt(d.features.length)} structure(s) dans ${q}`, listeAn(d.features.map(f => f.properties).map(s => ({ k: s.id, titre: s.nom, sous: s.type, val: '', couleur: couleurType(s.type) }))));
+  },
+  rayon(d) {
+    const rayon = +document.getElementById('an-rayon').value || 500;
+    L.circle([anPoint.lat, anPoint.lng], { radius: rayon, color: '#059669', weight: 2, dashArray: '6 6', fillColor: '#059669', fillOpacity: .08 }).addTo(calqueAn);
+    d.features.forEach(marqueurAn);
+    mapAn.fitBounds(calqueAn.getBounds(), { padding: [30, 30], maxZoom: 17 });
+    if (!d.features.length) { resumerAn(`Aucune structure dans un rayon de ${fmt(rayon)} m`, '<div class="g-vide"><b>Zone non couverte</b>Essayez d\'augmenter le rayon.</div>'); return; }
+    resumerAn(`${fmt(d.features.length)} structure(s) dans un rayon de ${fmt(rayon)} m`,
+      listeAn(d.features.map(f => f.properties).map(s => ({ k: s.id, titre: s.nom, sous: `${s.type} · ${s.quartier}`, val: fmtDist(s.distance_m), couleur: couleurType(s.type) }))));
+  },
+  proches(d) {
+    d.features.forEach(f => {
+      marqueurAn(f);
+      const [lng, lat] = f.geometry.coordinates;
+      L.polyline([[anPoint.lat, anPoint.lng], [lat, lng]], { color: '#475569', weight: 2, dashArray: '4 6', opacity: .8 }).addTo(calqueAn);
+    });
+    mapAn.fitBounds(calqueAn.getBounds().extend([anPoint.lat, anPoint.lng]), { padding: [40, 40], maxZoom: 16 });
+    if (!d.features.length) { resumerAn('Aucune structure trouvée', ''); return; }
+    resumerAn(`Les ${d.features.length} structure(s) les plus proches`,
+      listeAn(d.features.map(f => f.properties).map(s => ({ k: s.id, titre: s.nom, sous: `${s.type} · ${s.quartier}`, val: fmtDist(s.distance_m), couleur: couleurType(s.type) }))));
+  },
+  priorites(d) {
+    const col = m => m == null ? '#94a3b8' : m >= 1500 ? '#c0392b' : m >= 800 ? '#f59e0b' : '#059669';
+    polygoneAn(d, ft => ({ color: '#1e293b', weight: 1.2, fillColor: col(ft.properties.distance_m), fillOpacity: .7 }),
+      q => `<b>${esc(q.quartier)}</b><br>${esc(q.commune)}<br>${fmt(q.nb_structures)} structure(s)<br>Plus proche : ${esc(q.plus_proche || '—')} (${esc(fmtDist(q.distance_m))})`);
+    d.features.slice(0, 10).forEach(f => {
+      const p = f.properties;
+      if (p.dep_lat != null && p.arr_lat != null) L.polyline([[p.dep_lat, p.dep_lng], [p.arr_lat, p.arr_lng]], { color: '#7f1d1d', weight: 2, dashArray: '5 6' }).addTo(calqueAn);
+    });
+    cadrer();
+    setLegendeAn(swatch('#059669', '< 800 m') + swatch('#f59e0b', '800 à 1 500 m') + swatch('#c0392b', '≥ 1 500 m') + '<span>Distance à la structure la plus proche (depuis le centre du quartier)</span>');
+    const t = typeChoisi();
+    resumerAn(`Quartiers les plus éloignés ${t ? 'd\'une structure de type ' + nomType(t).toLowerCase() : 'd\'une structure'} (20 premiers)`,
+      listeAn(d.features.slice(0, 20).map(f => f.properties).map(q => ({ k: q.id, titre: q.quartier, sous: `${fmt(q.nb_structures)} structure(s) · plus proche : ${q.plus_proche || '—'}`, val: fmtDist(q.distance_m), couleur: col(q.distance_m) }))));
+  }
+};
+
+/* ============================================================
+   PHARMACIES DE GARDE (php/api_garde.php)
+   ============================================================ */
+let mapGarde = null, calqueGarde = null, calquePos = null;
+let gardeData = [], gardeErreur = null, gardePos = null, decalageServeur = 0;
+const maintenant = () => Date.now() + decalageServeur;
+const fmtDateGarde = s => new Date(s * 1000).toLocaleString('fr-FR', { timeZone: 'Africa/Dakar', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fmtDist = m => m == null ? '' : (m < 1000 ? m + ' m' : un(m / 1000) + ' km');
+const lienTel = t => String(t || '').replace(/[^\d+]/g, '');
+function restant(fin) {
+  const min = Math.max(0, Math.round((fin * 1000 - maintenant()) / 60000)), h = Math.floor(min / 60);
+  return h ? `${h} h ${String(min % 60).padStart(2, '0')} min` : `${min} min`;
+}
+const vueGardeActive = () => document.getElementById('view-garde').classList.contains('active');
+
+async function chargerGarde(manuel) {
+  const etatEl = document.getElementById('garde-etat');
+  if (manuel) etatEl.textContent = 'Mise à jour…';
+  try {
+    const p = new URLSearchParams({ action: 'en_cours' });
+    if (gardePos) { p.set('lat', gardePos.lat); p.set('lng', gardePos.lng); }
+    const r = await fetch('php/api_garde.php?' + p, { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok || d.erreur) throw new Error(d.erreur || 'Erreur serveur');
+    decalageServeur = (d.maj ? d.maj * 1000 : Date.now()) - Date.now();
+    gardeData = (d.features || []).map(f => ({ ...f.properties, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] }));
+    gardeErreur = null;
+  } catch (e) {
+    console.error(e); gardeData = []; gardeErreur = e.message || 'Erreur';
+  }
+  document.getElementById('garde-maj').textContent = new Date(maintenant()).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Dakar', hour: '2-digit', minute: '2-digit' });
+  dessinerBandeauGarde();
+  dessinerGarde(!!manuel);
+}
+
+function dessinerBandeauGarde() {
+  const n = gardeData.length;
+  document.getElementById('gh-titre').textContent = n ? `${n} pharmacie${n > 1 ? 's' : ''} de garde en ce moment` : 'Pharmacies de garde';
+  document.getElementById('gh-sous').textContent = gardeErreur ? 'Service momentanément indisponible.'
+    : n ? 'Liste mise à jour automatiquement à partir du planning des gardes.' : 'Aucune pharmacie de garde enregistrée pour cet instant.';
+  document.getElementById('gh-noms').innerHTML = gardeData.slice(0, 4).map(g => `<span>${esc(g.nom)} · ${esc(g.quartier)}</span>`).join('') +
+    (n > 4 ? `<span>+ ${n - 4} autre(s)</span>` : '');
+}
+
+function dessinerGarde(recadrer) {
+  const etatEl = document.getElementById('garde-etat');
+  const liste = document.getElementById('garde-liste');
+  etatEl.textContent = gardeErreur ? 'Erreur de chargement' : `${gardeData.length} pharmacie(s) de garde`;
+
+  if (gardeErreur) {
+    liste.innerHTML = `<div class="g-vide"><b>Service indisponible</b>${esc(gardeErreur)}</div>`;
+  } else if (!gardeData.length) {
+    liste.innerHTML = '<div class="g-vide"><b>Aucune pharmacie de garde pour le moment</b>Le planning est renseigné par les gestionnaires. Revenez plus tard ou consultez les gardes à venir ci-dessous.</div>';
+  } else {
+    liste.innerHTML = gardeData.map(g => `<article class="g-item" data-id="${g.id}">
+        <div class="g-haut"><span class="g-badge">De garde</span><span class="g-dist">${esc(fmtDist(g.distance_m))}</span></div>
+        <h4>${esc(g.nom)}</h4>
+        <p>${esc(g.quartier)} · ${esc(g.commune)}</p>
+        <p class="g-fin">Fin de garde : ${esc(fmtDateGarde(g.fin))} (dans ${restant(g.fin)})</p>
+        <div class="g-btns">
+          ${lienTel(g.telephone) ? `<a class="g-tel" href="tel:${esc(lienTel(g.telephone))}"><svg class="ic"><use href="#i-phone"/></svg> ${esc(g.telephone)}</a>` : ''}
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#i-route"/></svg> Itinéraire</a>
+          <button type="button" data-voir="${g.id}"><svg class="ic"><use href="#i-pin"/></svg> Sur la carte</button>
+        </div></article>`).join('');
+    liste.querySelectorAll('[data-voir]').forEach(b => b.addEventListener('click', () => voirGardeSurCarte(+b.dataset.voir)));
+  }
+
+  if (!mapGarde) return;
+  calqueGarde.clearLayers();
+  gardeData.forEach(g => {
+    const m = L.marker([g.lat, g.lng], { icon: L.divIcon({ className: '', html: pinSVG('#16a34a', 32), iconSize: [32, 41], iconAnchor: [16, 41], popupAnchor: [0, -36] }) })
+      .bindPopup(`<b>${esc(g.nom)}</b><br>${esc(g.quartier)} · ${esc(g.commune)}<br>Garde jusqu'au ${esc(fmtDateGarde(g.fin))}` +
+        (g.telephone ? `<br>Tél. ${esc(g.telephone)}` : '') + (g.distance_m != null ? `<br>À ${esc(fmtDist(g.distance_m))}` : '') +
+        `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}" target="_blank" rel="noopener noreferrer">Itinéraire →</a>`);
+    m._gid = g.id;
+    calqueGarde.addLayer(m);
+  });
+  if (recadrer) cadrerGarde();
+}
+function cadrerGarde() {
+  if (!mapGarde) return;
+  const pts = gardeData.map(g => [g.lat, g.lng]);
+  if (gardePos) pts.push([gardePos.lat, gardePos.lng]);
+  if (pts.length) mapGarde.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
+}
+function voirGardeSurCarte(id) {
+  const m = calqueGarde.getLayers().find(l => l._gid === id);
+  if (!m) return;
+  document.getElementById('map-garde').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => { mapGarde.setView(m.getLatLng(), 17); m.openPopup(); }, 350);
+}
+
+async function chargerProchaines() {
+  const tb = document.getElementById('garde-prochaines');
+  try {
+    const r = await fetch('php/api_garde.php?action=prochaines', { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok || d.erreur) throw new Error(d.erreur || 'Erreur serveur');
+    const l = d.gardes || [];
+    tb.innerHTML = l.length ? l.map(g => `<tr style="cursor:default">
+        <td><b>${esc(g.nom)}</b></td><td>${esc(g.quartier)}</td><td>${esc(fmtDateGarde(g.debut))}</td><td>${esc(fmtDateGarde(g.fin))}</td>
+        <td>${lienTel(g.telephone) ? `<a href="tel:${esc(lienTel(g.telephone))}" style="color:var(--teal);font-weight:700">${esc(g.telephone)}</a>` : '—'}</td></tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Aucune garde planifiée dans les 7 prochains jours.</td></tr>';
+  } catch (e) {
+    console.error(e);
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Planning indisponible.</td></tr>';
+  }
+}
+
+function ouvrirGarde() {
+  if (!mapGarde) {
+    mapGarde = L.map('map-garde').setView([14.79, -16.93], 13);
+    L.tileLayer(OSM, { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapGarde);
+    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapGarde);
+    calqueGarde = L.featureGroup().addTo(mapGarde);
+    calquePos = L.layerGroup().addTo(mapGarde);
+  }
+  setTimeout(() => { mapGarde.invalidateSize(); dessinerGarde(true); }, 200);
+  chargerGarde(); chargerProchaines();
+}
+
+function localiserGarde() {
+  const etatEl = document.getElementById('garde-etat');
+  if (!navigator.geolocation) { etatEl.textContent = 'Géolocalisation non supportée'; return; }
+  etatEl.textContent = 'Localisation en cours…';
+  navigator.geolocation.getCurrentPosition(async pos => {
+    gardePos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    calquePos.clearLayers();
+    L.marker([gardePos.lat, gardePos.lng], { icon: L.divIcon({ className: '', html: '<div class="ma-position"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: 1000 })
+      .bindTooltip('Vous êtes ici').addTo(calquePos);
+    document.getElementById('btn-garde-reset').style.display = 'inline-block';
+    await chargerGarde(true);
+  }, err => {
+    etatEl.textContent = err.code === 1 ? 'Localisation refusée' : 'Position introuvable';
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+}
+document.getElementById('btn-garde-loc').addEventListener('click', localiserGarde);
+document.getElementById('btn-garde-reset').addEventListener('click', () => {
+  gardePos = null; calquePos.clearLayers();
+  document.getElementById('btn-garde-reset').style.display = 'none';
+  chargerGarde(true);
+});
+document.getElementById('btn-garde-refresh').addEventListener('click', () => { chargerGarde(true); chargerProchaines(); });
+
+/* ============================================================
+   DÉMARRAGE
+   ============================================================ */
+window.addEventListener('DOMContentLoaded', async () => {
+  initApercu();
+  navigate(vueDepuisHash());
+  chargerGarde();
+  setInterval(() => chargerGarde(), 60000);
+  await chargerFiltres();
+  maj();
+});
+</script>
+<script>
+(function () {
+  var COUL = { vaccination:['Vaccination','#2563eb'], depistage:['Dépistage','#9333ea'], sensibilisation:['Sensibilisation','#059669'], information:['Information','#d97706'] };
+  var section = document.getElementById('actus-home');
+  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  fetch('php/api_actualites.php?limite=3', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var l = d.actualites || [];
+      if (!l.length) { section.style.display = 'none'; return; }
+      document.getElementById('actus-home-liste').innerHTML = l.map(function (a) {
+        var c = COUL[a.categorie] || [a.categorie, '#64748b'];
+        var txt = a.contenu.length > 140 ? a.contenu.slice(0, 140) + '…' : a.contenu;
+        var info = a.date_evenement ? new Date(a.date_evenement + 'T00:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' }) : '';
+        return '<article class="actu" style="--c:' + c[1] + '"><span class="cat">' + e(c[0]) + '</span><h3>' + e(a.titre) + '</h3><p>' + e(txt) + '</p>' +
+               (info ? '<small>📅 ' + e(info) + (a.lieu ? ' · ' + e(a.lieu) : '') + '</small>' : '') + '</article>';
+      }).join('');
+    })
+    .catch(function () { section.style.display = 'none'; });
+})();
+</script>
+<script src="js/fiche.js"></script>
+<script src="js/chatbot.js?v=3" defer></script>
+</body>
+</html>
